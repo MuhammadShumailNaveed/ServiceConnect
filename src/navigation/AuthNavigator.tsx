@@ -1,9 +1,9 @@
 import React from "react";
-import LoginScreen from "../screens/Logout";
+import LoginScreen from "../screens/Login";
 import ForgotScreen from "../screens/ForgotPass";
 import RegisterScreen from "../screens/Register";
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-type AuthStackParamsList={
+export type AuthStackParamsList={
     Login:undefined,
     Register:undefined,
     ForgotPassword:undefined,
