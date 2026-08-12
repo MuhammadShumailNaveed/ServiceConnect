@@ -1,31 +1,33 @@
-import React, { useState } from 'react';
+import React, {useState} from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { styles } from './style';
-import { useAppDispatch } from '../../store/hooks';
-import { setCredentials } from '../../store/authSlice';
+
 import {useNavigation} from '@react-navigation/native';
-import { colors } from '../../themes/colors';
-import { authRepository } from '../../services/authRepositories';
-import { tokenStorage } from '../../services/token';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import type{AuthStackParamsList} from '../../navigation/AuthNavigator';
+
+import {styles} from './style';
+
+import type {AuthStackParamsList} from '../../navigation/AuthNavigator';
+import {useAuth} from '../../store/useAuth';
+import {colors} from '../../themes/colors';
+
 type NavigationProp =
   NativeStackNavigationProp<AuthStackParamsList>;
+
 const LoginScreen = () => {
-  const dispatch = useAppDispatch();
-  
   const navigation = useNavigation<NavigationProp>();
+
+  const {login} = useAuth();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -48,23 +50,11 @@ const LoginScreen = () => {
     try {
       setLoading(true);
 
-      const response = await authRepository.login({
-        email: email.trim(),
+      await login(
+        email.trim(),
         password,
-      });
-
-      await tokenStorage.saveTokens(
-        response.tokens.accessToken,
-        response.tokens.refreshToken,
       );
-
-      dispatch(
-        setCredentials({
-          user: response.user,
-          accessToken: response.tokens.accessToken,
-        }),
-      );
-    } catch (e) {
+    } catch {
       setError(
         'Unable to sign in. Please check your credentials.',
       );
@@ -79,12 +69,11 @@ const LoginScreen = () => {
         style={styles.flex}
         behavior={
           Platform.OS === 'ios' ? 'padding' : undefined
-        }
-      >
+        }>
         <ScrollView
           contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
+          keyboardShouldPersistTaps="handled">
+          
           <View style={styles.header}>
             <Text style={styles.title}>
               Welcome back
@@ -96,7 +85,11 @@ const LoginScreen = () => {
           </View>
 
           <View style={styles.form}>
-            <Text style={styles.label}>Email</Text>
+            
+            {/* Email */}
+            <Text style={styles.label}>
+              Email
+            </Text>
 
             <TextInput
               value={email}
@@ -109,7 +102,10 @@ const LoginScreen = () => {
               style={styles.input}
             />
 
-            <Text style={styles.label}>Password</Text>
+            {/* Password */}
+            <Text style={styles.label}>
+              Password
+            </Text>
 
             <TextInput
               value={password}
@@ -119,27 +115,30 @@ const LoginScreen = () => {
               secureTextEntry
               style={styles.input}
             />
+
+            {/* Forgot Password */}
             <TouchableOpacity
               onPress={() =>
                 navigation.navigate('ForgotPassword')
-              }
-            >
+              }>
               <Text style={styles.forgotPassword}>
                 Forgot password?
               </Text>
             </TouchableOpacity>
 
+            {/* Error */}
             {error ? (
               <Text style={styles.error}>
                 {error}
               </Text>
             ) : null}
 
+            {/* Login Button */}
             <TouchableOpacity
               style={styles.button}
               onPress={handleLogin}
-              disabled={loading}
-            >
+              disabled={loading}>
+              
               {loading ? (
                 <ActivityIndicator
                   color={colors.white}
@@ -148,21 +147,25 @@ const LoginScreen = () => {
                 <Text style={styles.buttonText}>
                   Sign In
                 </Text>
-
-              )
-              }
+              )}
             </TouchableOpacity>
+
+            {/* Register */}
             <TouchableOpacity
-  style={styles.registerLink}
-  onPress={() => navigation.navigate('Register')}
->
-  <Text style={styles.registerText}>
-    Don't have an account?{' '}
-    <Text style={styles.registerHighlight}>
-      Create account
-    </Text>
-  </Text>
-</TouchableOpacity>
+              style={styles.registerLink}
+              onPress={() =>
+                navigation.navigate('Register')
+              }>
+              
+              <Text style={styles.registerText}>
+                Don't have an account?{' '}
+
+                <Text style={styles.registerHighlight}>
+                  Create account
+                </Text>
+              </Text>
+            </TouchableOpacity>
+
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

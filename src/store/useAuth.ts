@@ -6,12 +6,11 @@ import { tokenStorage } from '../services/token';
 import {
   logout as logoutAction,
   setCredentials,
-} from '../store/authSlice';
-
+} from './authSlice';
 import {
   useAppDispatch,
   useAppSelector,
-} from '../store/hooks';
+} from './hooks';
 
 export const useAuth = () => {
   const dispatch = useAppDispatch();
