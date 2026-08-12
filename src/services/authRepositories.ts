@@ -6,6 +6,7 @@ import {
 
 import { mockLoginResponse } from '../mocks/auth.mock';
 
+import { ENV } from '../config/env';
 const USE_MOCK_API = true;
 const delay = (ms: number): Promise<void> =>
   new Promise<void>(resolve => {
@@ -18,7 +19,7 @@ export const authRepository = {
   async login(
     payload: LoginPayload,
   ): Promise<AuthResponse> {
-    if (USE_MOCK_API) {
+    if (ENV.USE_MOCK_API) {
       await delay(1000);
 
       if (
