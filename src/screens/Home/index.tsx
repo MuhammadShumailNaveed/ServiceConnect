@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+
 import { styles } from './style';
 import { colors } from '../../themes/colors';
-
-import { homeRepository } from '../../services/homeRepositories'
+import { homeRepository } from '../../services/homeRepositories';
 
 import {
   RecentBooking,
@@ -20,21 +20,17 @@ import {
 } from '../../types/home';
 
 const HomeScreen = () => {
-  const [categories, setCategories] = useState<
-    ServiceCategory[]
-  >([]);
-
-  const [providers, setProviders] = useState<
-    RecommendedProvider[]
-  >([]);
-
-  const [bookings, setBookings] = useState<
-    RecentBooking[]
-  >([]);
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [providers, setProviders] = useState<RecommendedProvider[]>([]);
+  const [bookings, setBookings] = useState<RecentBooking[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
 
+  /**
+   * Initial home data loading
+   */
   const loadHomeData = async () => {
     try {
       setLoading(true);
@@ -60,10 +56,44 @@ const HomeScreen = () => {
     }
   };
 
+  /**
+   * Pull-to-refresh
+   */
+  const handleRefresh = async () => {
+    try {
+      setRefreshing(true);
+      setError(false);
+
+      const [
+        categoriesData,
+        providersData,
+        bookingsData,
+      ] = await Promise.all([
+        homeRepository.getCategories(),
+        homeRepository.getRecommendedProviders(),
+        homeRepository.getRecentBookings(),
+      ]);
+
+      setCategories(categoriesData);
+      setProviders(providersData);
+      setBookings(bookingsData);
+    } catch {
+      setError(true);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  /**
+   * Load home data when screen mounts
+   */
   useEffect(() => {
     loadHomeData();
   }, []);
 
+  /**
+   * Initial loading state
+   */
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -81,10 +111,21 @@ const HomeScreen = () => {
     );
   }
 
+  /**
+   * Error state
+   */
   if (error) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
+        <ScrollView
+          contentContainerStyle={styles.center}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+            />
+          }
+        >
           <Text style={styles.errorTitle}>
             Something went wrong
           </Text>
@@ -101,7 +142,7 @@ const HomeScreen = () => {
               Try Again
             </Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -111,6 +152,12 @@ const HomeScreen = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+          />
+        }
       >
         {/* Header */}
         <View style={styles.header}>
@@ -124,9 +171,7 @@ const HomeScreen = () => {
             </Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.locationButton}
-          >
+          <TouchableOpacity style={styles.locationButton}>
             <Text style={styles.locationIcon}>
               📍
             </Text>
@@ -138,9 +183,7 @@ const HomeScreen = () => {
         </View>
 
         {/* Search */}
-        <TouchableOpacity
-          style={styles.searchContainer}
-        >
+        <TouchableOpacity style={styles.searchContainer}>
           <Text style={styles.searchIcon}>
             🔍
           </Text>
@@ -170,8 +213,7 @@ const HomeScreen = () => {
                 style={[
                   styles.categoryIcon,
                   {
-                    backgroundColor:
-                      category.color,
+                    backgroundColor: category.color,
                   },
                 ]}
               >
@@ -314,19 +356,20 @@ const SectionHeader = ({
 }: {
   title: string;
   onPress: () => void;
-}) => (
-  <View style={styles.sectionHeader}>
-    <Text style={styles.sectionTitle}>
-      {title}
-    </Text>
-
-    <TouchableOpacity onPress={onPress}>
-      <Text style={styles.seeAll}>
-        See all
+}) => {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>
+        {title}
       </Text>
-    </TouchableOpacity>
-  </View>
-);
 
+      <TouchableOpacity onPress={onPress}>
+        <Text style={styles.seeAll}>
+          See all
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
 
 export default HomeScreen;
