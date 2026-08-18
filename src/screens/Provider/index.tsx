@@ -1,12 +1,15 @@
 import React from 'react';
-import { SafeAreaView, Text } from 'react-native';
+import { Provider } from 'react-redux';
 
-const ProviderScreen = () => {
+import { store } from '../../store/store';
+import RootNavigator from '../../navigation/RootNavigator';
+
+const App = () => {
   return (
-    <SafeAreaView>
-      <Text>Provider Screen</Text>
-    </SafeAreaView>
+    <Provider store={store}>
+      <RootNavigator />
+    </Provider>
   );
 };
 
-export default ProviderScreen;
+export default App;
