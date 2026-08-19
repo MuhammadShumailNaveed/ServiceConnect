@@ -19,6 +19,8 @@ export interface RecommendedProvider {
 
 export type BookingStatus =
   | 'pending'
+  | 'accepted'
+  | 'rejected'
   | 'confirmed'
   | 'in_progress'
   | 'completed'

@@ -1,10 +1,65 @@
+export type BookingStatus =
+  | 'pending'
+  | 'accepted'
+  | 'confirmed'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled'
+  | 'rejected';
+
+export interface BookingProvider {
+  id: string;
+  name: string;
+  rating: number;
+  reviewCount: number;
+}
+
 export interface BookingService {
   id: string;
   name: string;
-  description?: string;
+  description: string;
   price: number;
-  priceUnit?: string;
-  durationMinutes?: number;
+  priceUnit: string;
+  durationMinutes: number;
+}
+
+export interface BookingLocation {
+  address: string;
+  city: string;
+}
+
+export interface BookingStatusHistory {
+  id: string;
+  status: BookingStatus;
+  label: string;
+  description?: string;
+  timestamp: string;
+}
+
+export interface BookingAttachment {
+  id: string;
+
+  /*
+   * Supports both the old mock-data structure
+   * and future uploaded-file structures.
+   */
+  name?: string;
+  fileName?: string;
+
+  url?: string;
+  uri?: string;
+
+  type?: string;
+
+  fileSize?: number;
+}
+
+export interface BookingMessage {
+  id: string;
+  senderName: string;
+  message: string;
+  timestamp: string;
+  isRead: boolean;
 }
 
 export interface BookingTimeSlot {
@@ -13,20 +68,43 @@ export interface BookingTimeSlot {
   available: boolean;
 }
 
-export interface BookingLocation {
-  address: string;
-  city: string;
-  latitude?: number;
-  longitude?: number;
+export interface BookingDetails {
+  id: string;
+
+  provider: BookingProvider;
+
+  service: BookingService;
+
+  location: BookingLocation;
+
+  date: string;
+
+  time: string;
+
+  status: BookingStatus;
+
+  amount: number;
+
+  notes?: string;
+
+  statusHistory: BookingStatusHistory[];
+
+  attachments: BookingAttachment[];
+
+  messages: BookingMessage[];
+
+  createdAt: string;
 }
 
 export interface BookingState {
   providerId: string;
+
   providerName?: string;
 
   service?: BookingService;
 
   date?: string;
+
   time?: string;
 
   location?: BookingLocation;
@@ -34,8 +112,16 @@ export interface BookingState {
   notes: string;
 
   subtotal: number;
+
   serviceFee: number;
+
   total: number;
 
   bookingId?: string;
+
+  problemDescription: string;
+
+  additionalInstructions: string;
+
+  attachments: BookingAttachment[];
 }

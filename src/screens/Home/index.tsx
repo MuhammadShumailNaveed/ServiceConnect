@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -9,9 +9,15 @@ import {
   View,
 } from 'react-native';
 
-import { styles } from './style';
-import { colors } from '../../themes/colors';
-import { homeRepository } from '../../services/homeRepositories';
+import {useNavigation} from '@react-navigation/native';
+
+import type {
+  NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
+
+import {styles} from './style';
+import {colors} from '../../themes/colors';
+import {homeRepository} from '../../services/homeRepositories';
 
 import {
   RecentBooking,
@@ -19,14 +25,51 @@ import {
   ServiceCategory,
 } from '../../types/home';
 
-const HomeScreen = () => {
-  const [categories, setCategories] = useState<ServiceCategory[]>([]);
-  const [providers, setProviders] = useState<RecommendedProvider[]>([]);
-  const [bookings, setBookings] = useState<RecentBooking[]>([]);
+import type {
+  RootStackParamList,
+} from '../../navigation/types';
 
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState(false);
+import {
+  mockNotifications,
+} from '../../mocks/notifications.mock';
+
+type NavigationProp =
+  NativeStackNavigationProp<RootStackParamList>;
+
+const HomeScreen = () => {
+  const navigation =
+    useNavigation<NavigationProp>();
+
+  /**
+   * Calculate unread notifications
+   *
+   * This currently comes from mock data.
+   * Later this can be replaced with
+   * notification state/API data.
+   */
+  const unreadNotifications =
+    mockNotifications.filter(
+      notification =>
+        !notification.isRead,
+    ).length;
+
+  const [categories, setCategories] =
+    useState<ServiceCategory[]>([]);
+
+  const [providers, setProviders] =
+    useState<RecommendedProvider[]>([]);
+
+  const [bookings, setBookings] =
+    useState<RecentBooking[]>([]);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [refreshing, setRefreshing] =
+    useState(false);
+
+  const [error, setError] =
+    useState(false);
 
   /**
    * Initial home data loading
@@ -96,15 +139,20 @@ const HomeScreen = () => {
    */
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView
+        style={styles.container}
+      >
         <View style={styles.center}>
           <ActivityIndicator
             size="large"
             color={colors.primary}
           />
 
-          <Text style={styles.loadingText}>
-            Finding the best services for you...
+          <Text
+            style={styles.loadingText}
+          >
+            Finding the best services
+            for you...
           </Text>
         </View>
       </SafeAreaView>
@@ -116,9 +164,13 @@ const HomeScreen = () => {
    */
   if (error) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView
+        style={styles.container}
+      >
         <ScrollView
-          contentContainerStyle={styles.center}
+          contentContainerStyle={
+            styles.center
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -126,19 +178,26 @@ const HomeScreen = () => {
             />
           }
         >
-          <Text style={styles.errorTitle}>
+          <Text
+            style={styles.errorTitle}
+          >
             Something went wrong
           </Text>
 
-          <Text style={styles.errorText}>
-            We couldn't load your services.
+          <Text
+            style={styles.errorText}
+          >
+            We couldn't load your
+            services.
           </Text>
 
           <TouchableOpacity
             style={styles.retryButton}
             onPress={loadHomeData}
           >
-            <Text style={styles.retryText}>
+            <Text
+              style={styles.retryText}
+            >
               Try Again
             </Text>
           </TouchableOpacity>
@@ -148,10 +207,16 @@ const HomeScreen = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      style={styles.container}
+    >
       <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={
+          false
+        }
+        contentContainerStyle={
+          styles.content
+        }
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -162,33 +227,108 @@ const HomeScreen = () => {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>
+            <Text
+              style={styles.greeting}
+            >
               Good morning 👋
             </Text>
 
-            <Text style={styles.username}>
+            <Text
+              style={styles.username}
+            >
               Find a service near you
             </Text>
           </View>
 
-          <TouchableOpacity style={styles.locationButton}>
-            <Text style={styles.locationIcon}>
-              📍
-            </Text>
+          {/* Header Actions */}
+          <View
+            style={styles.headerActions}
+          >
+            {/* Notification Button */}
+            <View
+              style={
+                styles.notificationWrapper
+              }
+            >
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() =>
+                  navigation.navigate(
+                    'Notifications',
+                  )
+                }
+                style={
+                  styles.notificationButton
+                }
+              >
+                <Text
+                  style={styles.bell}
+                >
+                  🔔
+                </Text>
+              </TouchableOpacity>
 
-            <Text style={styles.locationText}>
-              Current location
-            </Text>
-          </TouchableOpacity>
+              {/* Unread Notification Badge */}
+              {unreadNotifications > 0 && (
+                <View
+                  style={
+                    styles.notificationBadge
+                  }
+                >
+                  <Text
+                    style={
+                      styles.notificationBadgeText
+                    }
+                  >
+                    {unreadNotifications}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Location Button */}
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={
+                styles.locationButton
+              }
+            >
+              <Text
+                style={
+                  styles.locationIcon
+                }
+              >
+                📍
+              </Text>
+
+              <Text
+                style={
+                  styles.locationText
+                }
+              >
+                Current location
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Search */}
-        <TouchableOpacity style={styles.searchContainer}>
-          <Text style={styles.searchIcon}>
+        <TouchableOpacity
+          style={
+            styles.searchContainer
+          }
+        >
+          <Text
+            style={styles.searchIcon}
+          >
             🔍
           </Text>
 
-          <Text style={styles.searchPlaceholder}>
+          <Text
+            style={
+              styles.searchPlaceholder
+            }
+          >
             What service do you need?
           </Text>
         </TouchableOpacity>
@@ -201,36 +341,55 @@ const HomeScreen = () => {
 
         <ScrollView
           horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.horizontalContent}
+          showsHorizontalScrollIndicator={
+            false
+          }
+          contentContainerStyle={
+            styles.horizontalContent
+          }
         >
           {categories.map(category => (
             <TouchableOpacity
               key={category.id}
-              style={styles.categoryCard}
+              style={
+                styles.categoryCard
+              }
             >
               <View
                 style={[
                   styles.categoryIcon,
                   {
-                    backgroundColor: category.color,
+                    backgroundColor:
+                      category.color,
                   },
                 ]}
               >
-                <Text style={styles.categoryEmoji}>
-                  {category.name === 'Plumbing'
+                <Text
+                  style={
+                    styles.categoryEmoji
+                  }
+                >
+                  {category.name ===
+                  'Plumbing'
                     ? '🔧'
-                    : category.name === 'Electrical'
+                    : category.name ===
+                      'Electrical'
                     ? '⚡'
-                    : category.name === 'Cleaning'
+                    : category.name ===
+                      'Cleaning'
                     ? '✨'
-                    : category.name === 'HVAC'
+                    : category.name ===
+                      'HVAC'
                     ? '❄️'
                     : '🎨'}
                 </Text>
               </View>
 
-              <Text style={styles.categoryName}>
+              <Text
+                style={
+                  styles.categoryName
+                }
+              >
                 {category.name}
               </Text>
             </TouchableOpacity>
@@ -246,52 +405,105 @@ const HomeScreen = () => {
         {providers.map(provider => (
           <TouchableOpacity
             key={provider.id}
-            style={styles.providerCard}
+            style={
+              styles.providerCard
+            }
           >
-            <View style={styles.providerAvatar}>
-              <Text style={styles.avatarText}>
-                {provider.name.charAt(0)}
+            <View
+              style={
+                styles.providerAvatar
+              }
+            >
+              <Text
+                style={styles.avatarText}
+              >
+                {provider.name.charAt(
+                  0,
+                )}
               </Text>
             </View>
 
-            <View style={styles.providerInfo}>
-              <View style={styles.providerTitleRow}>
-                <Text style={styles.providerName}>
+            <View
+              style={
+                styles.providerInfo
+              }
+            >
+              <View
+                style={
+                  styles.providerTitleRow
+                }
+              >
+                <Text
+                  style={
+                    styles.providerName
+                  }
+                >
                   {provider.name}
                 </Text>
 
                 {provider.verified && (
-                  <Text style={styles.verified}>
+                  <Text
+                    style={
+                      styles.verified
+                    }
+                  >
                     ✓
                   </Text>
                 )}
               </View>
 
-              <Text style={styles.providerCategory}>
+              <Text
+                style={
+                  styles.providerCategory
+                }
+              >
                 {provider.category}
               </Text>
 
-              <View style={styles.providerMeta}>
-                <Text style={styles.rating}>
+              <View
+                style={
+                  styles.providerMeta
+                }
+              >
+                <Text
+                  style={styles.rating}
+                >
                   ★ {provider.rating}
                 </Text>
 
-                <Text style={styles.reviewCount}>
+                <Text
+                  style={
+                    styles.reviewCount
+                  }
+                >
                   ({provider.reviewCount})
                 </Text>
 
-                <Text style={styles.distance}>
-                  • {provider.distance} km
+                <Text
+                  style={
+                    styles.distance
+                  }
+                >
+                  • {provider.distance}{' '}
+                  km
                 </Text>
               </View>
             </View>
 
-            <View style={styles.priceContainer}>
-              <Text style={styles.price}>
+            <View
+              style={
+                styles.priceContainer
+              }
+            >
+              <Text
+                style={styles.price}
+              >
                 ${provider.hourlyRate}
               </Text>
 
-              <Text style={styles.hour}>
+              <Text
+                style={styles.hour}
+              >
                 /hr
               </Text>
             </View>
@@ -307,35 +519,63 @@ const HomeScreen = () => {
         {bookings.map(booking => (
           <TouchableOpacity
             key={booking.id}
-            style={styles.bookingCard}
+            style={
+              styles.bookingCard
+            }
           >
-            <View style={styles.bookingIcon}>
+            <View
+              style={styles.bookingIcon}
+            >
               <Text>🔧</Text>
             </View>
 
-            <View style={styles.bookingInfo}>
-              <Text style={styles.bookingService}>
+            <View
+              style={styles.bookingInfo}
+            >
+              <Text
+                style={
+                  styles.bookingService
+                }
+              >
                 {booking.serviceName}
               </Text>
 
-              <Text style={styles.bookingProvider}>
+              <Text
+                style={
+                  styles.bookingProvider
+                }
+              >
                 {booking.providerName}
               </Text>
 
-              <Text style={styles.bookingDate}>
-                {booking.date} • {booking.time}
+              <Text
+                style={
+                  styles.bookingDate
+                }
+              >
+                {booking.date} •{' '}
+                {booking.time}
               </Text>
             </View>
 
-            <View style={styles.bookingRight}>
-              <Text style={styles.bookingAmount}>
+            <View
+              style={
+                styles.bookingRight
+              }
+            >
+              <Text
+                style={
+                  styles.bookingAmount
+                }
+              >
                 ${booking.amount}
               </Text>
 
               <Text
                 style={[
                   styles.bookingStatus,
-                  booking.status === 'completed'
+                  booking.status ===
+                  'completed'
                     ? styles.completed
                     : styles.confirmed,
                 ]}
@@ -358,13 +598,21 @@ const SectionHeader = ({
   onPress: () => void;
 }) => {
   return (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>
+    <View
+      style={styles.sectionHeader}
+    >
+      <Text
+        style={styles.sectionTitle}
+      >
         {title}
       </Text>
 
-      <TouchableOpacity onPress={onPress}>
-        <Text style={styles.seeAll}>
+      <TouchableOpacity
+        onPress={onPress}
+      >
+        <Text
+          style={styles.seeAll}
+        >
           See all
         </Text>
       </TouchableOpacity>

@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 
-import {
+import type {
   BookingTimeSlot,
 } from '../../types/bookings';
 
@@ -15,13 +15,11 @@ import {
   colors,
 } from '../../themes/colors';
 
-import {
-  spacing,
-} from '../../themes/spacing';
-
 interface Props {
   slots: BookingTimeSlot[];
+
   selectedTime?: string;
+
   onSelect: (
     time: string,
   ) => void;
@@ -35,24 +33,23 @@ const TimeSlotSelector =
   }: Props) => {
     return (
       <View
-        style={
-          styles.container
-        }
+        style={styles.container}
       >
         {slots.map(slot => {
           const selected =
             selectedTime ===
-            slot.id;
+            slot.time;
 
           return (
             <TouchableOpacity
               key={slot.id}
+              activeOpacity={0.8}
               disabled={
                 !slot.available
               }
               onPress={() =>
                 onSelect(
-                  slot.id,
+                  slot.time,
                 )
               }
               style={[
@@ -81,54 +78,57 @@ const TimeSlotSelector =
     );
   };
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
+const styles =
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent:
+        'space-between',
+      gap: 10,
+    },
 
-  slot: {
-    width: '31%',
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor:
-      colors.border,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent:
-      'center',
-    backgroundColor:
-      colors.surface,
-  },
+    slot: {
+      width: '31%',
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor:
+        colors.border,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent:
+        'center',
+      backgroundColor:
+        colors.surface,
+    },
 
-  selectedSlot: {
-    backgroundColor:
-      colors.primary,
-    borderColor:
-      colors.primary,
-  },
+    selectedSlot: {
+      backgroundColor:
+        colors.primary,
+      borderColor:
+        colors.primary,
+    },
 
-  disabledSlot: {
-    backgroundColor:
-      colors.background,
-    opacity: 0.5,
-  },
+    disabledSlot: {
+      backgroundColor:
+        colors.background,
+      opacity: 0.5,
+    },
 
-  text: {
-    fontSize: 13,
-    color: colors.text,
-    fontWeight: '600',
-  },
+    text: {
+      fontSize: 13,
+      color: colors.text,
+      fontWeight: '600',
+    },
 
-  selectedText: {
-    color: colors.white,
-  },
+    selectedText: {
+      color: colors.white,
+    },
 
-  disabledText: {
-    color:
-      colors.textMuted,
-  },
-});
+    disabledText: {
+      color:
+        colors.textMuted,
+    },
+  });
 
 export default TimeSlotSelector;

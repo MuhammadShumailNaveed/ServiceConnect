@@ -40,13 +40,17 @@ import {
 
 import ProviderCard from '../../components/ProviderCard';
 
-import { styles } from './style';
+import {
+  styles,
+} from './style';
 
-import { colors } from '../../themes/colors';
+import {
+  colors,
+} from '../../themes/colors';
 
 import type {
   AppStackParamList,
-} from '../../navigation/AppNavigator';
+} from '../../navigation/types';
 
 
 // ======================================================
@@ -58,19 +62,11 @@ type NavigationProp =
     AppStackParamList
   >;
 
-type ProviderSearchRouteParams = {
-  ProviderSearch: {
-    categoryId?: string;
-    categoryName?: string;
-  };
-};
-
 type ProviderSearchRouteProp =
   RouteProp<
-    ProviderSearchRouteParams,
+    AppStackParamList,
     'ProviderSearch'
   >;
-
 
 type SortOption =
   | 'recommended'
@@ -116,8 +112,10 @@ const ProviderSearchScreen = () => {
   // SEARCH
   // ====================================================
 
-  const [search, setSearch] =
-    useState('');
+  const [
+    search,
+    setSearch,
+  ] = useState('');
 
   const [
     debouncedSearch,
@@ -129,26 +127,32 @@ const ProviderSearchScreen = () => {
   // PAGINATION
   // ====================================================
 
-  const [page, setPage] =
-    useState(1);
+  const [
+    page,
+    setPage,
+  ] = useState(1);
 
 
   // ====================================================
   // SORT
   // ====================================================
 
-  const [sort, setSort] =
-    useState<SortOption>(
-      'recommended',
-    );
+  const [
+    sort,
+    setSort,
+  ] = useState<SortOption>(
+    'recommended',
+  );
 
 
   // ====================================================
   // REFRESH
   // ====================================================
 
-  const [refreshing, setRefreshing] =
-    useState(false);
+  const [
+    refreshing,
+    setRefreshing,
+  ] = useState(false);
 
 
   // ====================================================
@@ -168,15 +172,18 @@ const ProviderSearchScreen = () => {
   // ====================================================
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(
-        search.trim(),
-      );
+    const timer =
+      setTimeout(() => {
 
-      setPage(1);
+        setDebouncedSearch(
+          search.trim(),
+        );
 
-      setAllProviders([]);
-    }, 400);
+        setPage(1);
+
+        setAllProviders([]);
+
+      }, 400);
 
     return () => {
       clearTimeout(timer);
@@ -189,8 +196,11 @@ const ProviderSearchScreen = () => {
   // ====================================================
 
   useEffect(() => {
+
     setPage(1);
+
     setAllProviders([]);
+
   }, [params.categoryId]);
 
 
@@ -204,21 +214,22 @@ const ProviderSearchScreen = () => {
     isFetching,
     isError,
     refetch,
-  } = useSearchProvidersQuery({
-    search:
-      debouncedSearch.length > 0
-        ? debouncedSearch
-        : undefined,
+  } =
+    useSearchProvidersQuery({
+      search:
+        debouncedSearch.length > 0
+          ? debouncedSearch
+          : undefined,
 
-    categoryId:
-      params.categoryId,
+      categoryId:
+        params.categoryId,
 
-    sort,
+      sort,
 
-    page,
+      page,
 
-    limit: PAGE_SIZE,
-  });
+      limit: PAGE_SIZE,
+    });
 
 
   // ====================================================
@@ -226,39 +237,52 @@ const ProviderSearchScreen = () => {
   // ====================================================
 
   useEffect(() => {
+
     if (!data?.data) {
       return;
     }
 
-    // First page replaces the list.
+    // First page replaces the list
     if (page === 1) {
-      setAllProviders(data.data);
+
+      setAllProviders(
+        data.data,
+      );
+
       return;
     }
 
-    // Next pages append unique providers.
-    setAllProviders(previous => {
-      const existingIds =
-        new Set(
-          previous.map(
-            provider => provider.id,
-          ),
-        );
+    // Next pages append unique providers
+    setAllProviders(
+      previous => {
 
-      const newProviders =
-        data.data.filter(
-          provider =>
-            !existingIds.has(
-              provider.id,
+        const existingIds =
+          new Set(
+            previous.map(
+              provider =>
+                provider.id,
             ),
-        );
+          );
 
-      return [
-        ...previous,
-        ...newProviders,
-      ];
-    });
-  }, [data, page]);
+        const newProviders =
+          data.data.filter(
+            provider =>
+              !existingIds.has(
+                provider.id,
+              ),
+          );
+
+        return [
+          ...previous,
+          ...newProviders,
+        ];
+      },
+    );
+
+  }, [
+    data,
+    page,
+  ]);
 
 
   // ====================================================
@@ -266,19 +290,28 @@ const ProviderSearchScreen = () => {
   // ====================================================
 
   const handleRefresh =
-    useCallback(async () => {
-      try {
-        setRefreshing(true);
+    useCallback(
+      async () => {
 
-        setPage(1);
+        try {
 
-        setAllProviders([]);
+          setRefreshing(true);
 
-        await refetch();
-      } finally {
-        setRefreshing(false);
-      }
-    }, [refetch]);
+          setPage(1);
+
+          setAllProviders([]);
+
+          await refetch();
+
+        } finally {
+
+          setRefreshing(false);
+
+        }
+
+      },
+      [refetch],
+    );
 
 
   // ====================================================
@@ -286,25 +319,29 @@ const ProviderSearchScreen = () => {
   // ====================================================
 
   const handleLoadMore =
-    useCallback(() => {
+    useCallback(
+      () => {
 
-      if (
-        isFetching ||
-        !data?.pagination
-          ?.hasNextPage
-      ) {
-        return;
-      }
+        if (
+          isFetching ||
+          !data?.pagination
+            ?.hasNextPage
+        ) {
+          return;
+        }
 
-      setPage(
-        previous =>
-          previous + 1,
-      );
+        setPage(
+          previous =>
+            previous + 1,
+        );
 
-    }, [
-      isFetching,
-      data?.pagination?.hasNextPage,
-    ]);
+      },
+      [
+        isFetching,
+        data?.pagination
+          ?.hasNextPage,
+      ],
+    );
 
 
   // ====================================================
@@ -314,6 +351,7 @@ const ProviderSearchScreen = () => {
   const handleSortChange = (
     value: SortOption,
   ) => {
+
     Keyboard.dismiss();
 
     setSort(value);
@@ -321,6 +359,7 @@ const ProviderSearchScreen = () => {
     setPage(1);
 
     setAllProviders([]);
+
   };
 
 
@@ -331,12 +370,15 @@ const ProviderSearchScreen = () => {
   const handleProviderPress = (
     provider: RecommendedProvider,
   ) => {
+
     navigation.navigate(
       'ProviderDetails',
       {
-        providerId: provider.id,
+        providerId:
+          provider.id,
       },
     );
+
   };
 
 
@@ -363,6 +405,7 @@ const ProviderSearchScreen = () => {
 
         default:
           return 'Recommended';
+
       }
 
     }, [sort]);
@@ -373,9 +416,12 @@ const ProviderSearchScreen = () => {
   // ====================================================
 
   if (isLoading) {
+
     return (
       <SafeAreaView
-        style={styles.container}
+        style={
+          styles.container
+        }
       >
 
         <View
@@ -386,7 +432,9 @@ const ProviderSearchScreen = () => {
 
           <ActivityIndicator
             size="large"
-            color={colors.primary}
+            color={
+              colors.primary
+            }
           />
 
           <Text
@@ -412,9 +460,12 @@ const ProviderSearchScreen = () => {
     isError &&
     allProviders.length === 0
   ) {
+
     return (
       <SafeAreaView
-        style={styles.container}
+        style={
+          styles.container
+        }
       >
 
         <View
@@ -424,7 +475,9 @@ const ProviderSearchScreen = () => {
         >
 
           <Text
-            style={styles.errorIcon}
+            style={
+              styles.errorIcon
+            }
           >
             ⚠️
           </Text>
@@ -456,7 +509,9 @@ const ProviderSearchScreen = () => {
           >
 
             <Text
-              style={styles.retryText}
+              style={
+                styles.retryText
+              }
             >
               Try Again
             </Text>
@@ -481,9 +536,12 @@ const ProviderSearchScreen = () => {
 
 
   if (isEmpty) {
+
     return (
       <SafeAreaView
-        style={styles.container}
+        style={
+          styles.container
+        }
       >
 
         <View
@@ -493,7 +551,9 @@ const ProviderSearchScreen = () => {
         >
 
           <Text
-            style={styles.emptyIcon}
+            style={
+              styles.emptyIcon
+            }
           >
             🔍
           </Text>
@@ -521,10 +581,15 @@ const ProviderSearchScreen = () => {
               styles.clearButton
             }
             onPress={() => {
+
               setSearch('');
+
               setDebouncedSearch('');
+
               setPage(1);
+
               setAllProviders([]);
+
             }}
           >
 
@@ -551,22 +616,32 @@ const ProviderSearchScreen = () => {
 
   return (
     <SafeAreaView
-      style={styles.container}
+      style={
+        styles.container
+      }
     >
 
       {/* HEADER */}
 
-      <View style={styles.header}>
+      <View
+        style={
+          styles.header
+        }
+      >
 
         <Text
-          style={styles.title}
+          style={
+            styles.title
+          }
         >
           {params.categoryName ??
             'Service Providers'}
         </Text>
 
         <Text
-          style={styles.subtitle}
+          style={
+            styles.subtitle
+          }
         >
           Find the right professional
           for you
@@ -584,14 +659,18 @@ const ProviderSearchScreen = () => {
       >
 
         <Text
-          style={styles.searchIcon}
+          style={
+            styles.searchIcon
+          }
         >
           🔍
         </Text>
 
         <TextInput
           value={search}
-          onChangeText={setSearch}
+          onChangeText={
+            setSearch
+          }
           placeholder="Search providers..."
           placeholderTextColor={
             colors.textMuted
@@ -606,12 +685,18 @@ const ProviderSearchScreen = () => {
         {search.length > 0 && (
           <TouchableOpacity
             onPress={() => {
+
               setSearch('');
+
               setDebouncedSearch('');
+
               setPage(1);
+
               setAllProviders([]);
+
             }}
           >
+
             <Text
               style={
                 styles.clearIcon
@@ -619,6 +704,7 @@ const ProviderSearchScreen = () => {
             >
               ✕
             </Text>
+
           </TouchableOpacity>
         )}
 
@@ -628,7 +714,9 @@ const ProviderSearchScreen = () => {
       {/* SORT */}
 
       <View
-        style={styles.filterRow}
+        style={
+          styles.filterRow
+        }
       >
 
         <TouchableOpacity
@@ -656,17 +744,22 @@ const ProviderSearchScreen = () => {
             handleSortChange(
               options[nextIndex],
             );
+
           }}
         >
 
           <Text
-            style={styles.sortIcon}
+            style={
+              styles.sortIcon
+            }
           >
             ⇅
           </Text>
 
           <Text
-            style={styles.sortText}
+            style={
+              styles.sortText
+            }
           >
             {sortLabel}
           </Text>
@@ -675,7 +768,9 @@ const ProviderSearchScreen = () => {
 
 
         <View
-          style={styles.resultCount}
+          style={
+            styles.resultCount
+          }
         >
 
           <Text
@@ -696,13 +791,18 @@ const ProviderSearchScreen = () => {
       {/* PROVIDERS */}
 
       <FlatList
-        data={allProviders}
-
-        keyExtractor={item =>
-          item.id
+        data={
+          allProviders
         }
 
-        renderItem={({ item }) => (
+        keyExtractor={
+          item =>
+            item.id
+        }
+
+        renderItem={({
+          item,
+        }) => (
           <ProviderCard
             provider={item}
             onPress={
@@ -739,7 +839,9 @@ const ProviderSearchScreen = () => {
           handleLoadMore
         }
 
-        onEndReachedThreshold={0.5}
+        onEndReachedThreshold={
+          0.5
+        }
 
         ListFooterComponent={
           isFetching &&

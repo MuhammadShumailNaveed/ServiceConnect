@@ -3,6 +3,52 @@ import { StyleSheet } from "react-native";
 import { spacing } from '../../themes/spacing';
 import { typography } from '../../themes/typography';
 export const styles = StyleSheet.create({
+  notificationWrapper: {
+  position: 'relative',
+  width: 42,
+  height: 42,
+},
+headerActions: {
+  alignItems: 'flex-end',
+  justifyContent: 'center',
+  gap: spacing.xs,
+},
+notificationButton: {
+  width: 42,
+  height: 42,
+  borderRadius: 21,
+  backgroundColor: colors.surface,
+  borderWidth: 1,
+  borderColor: colors.border,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+
+bell: {
+  fontSize: 20,
+},
+
+notificationBadge: {
+  position: 'absolute',
+  top: -5,
+  right: -5,
+  minWidth: 19,
+  height: 19,
+  paddingHorizontal: 4,
+  borderRadius: 10,
+  backgroundColor: colors.primary,
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderWidth: 2,
+  borderColor: colors.background,
+},
+
+notificationBadgeText: {
+  color: colors.white,
+  fontSize: 10,
+  fontWeight: '800',
+  textAlign: 'center',
+},
   container: {
     flex: 1,
     backgroundColor: colors.background,

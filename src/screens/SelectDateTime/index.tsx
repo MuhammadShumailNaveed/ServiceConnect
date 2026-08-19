@@ -3,7 +3,6 @@ import React from 'react';
 import {
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -12,6 +11,10 @@ import {
 import {
   useNavigation,
 } from '@react-navigation/native';
+
+import type {
+  NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
 
 import {
   useDispatch,
@@ -29,18 +32,29 @@ import {
 
 import {
   mockTimeSlots,
-} from '../../mocks/bookingdata';
+} from '../../mocks/booking.mock';
 
 import BookingProgress from '../../components/BookingProgress';
 
 import DateSelector from '../../components/DateSlotSelector';
 
 import TimeSlotSelector from '../../components/TimeSlotSelector';
+
+import type {
+  RootStackParamList,
+} from '../../navigation/types';
+
 import { styles } from './style';
+
+type NavigationProp =
+  NativeStackNavigationProp<
+    RootStackParamList
+  >;
+
 const SelectDateTimeScreen =
   () => {
     const navigation =
-      useNavigation();
+      useNavigation<NavigationProp>();
 
     const dispatch =
       useDispatch();
@@ -61,7 +75,7 @@ const SelectDateTimeScreen =
         }
 
         navigation.navigate(
-          'ServiceLocation' as never,
+          'ServiceLocation',
         );
       };
 
@@ -90,9 +104,7 @@ const SelectDateTimeScreen =
           </TouchableOpacity>
 
           <Text
-            style={
-              styles.title
-            }
+            style={styles.title}
           >
             Date & Time
           </Text>
@@ -117,17 +129,13 @@ const SelectDateTimeScreen =
           }
         >
           <Text
-            style={
-              styles.heading
-            }
+            style={styles.heading}
           >
             Select a date
           </Text>
 
           <Text
-            style={
-              styles.subtitle
-            }
+            style={styles.subtitle}
           >
             Choose when you would
             like the service.
@@ -148,9 +156,7 @@ const SelectDateTimeScreen =
               }
               onSelect={date =>
                 dispatch(
-                  setDate(
-                    date,
-                  ),
+                  setDate(date),
                 )
               }
             />
@@ -173,9 +179,7 @@ const SelectDateTimeScreen =
             }
             onSelect={time =>
               dispatch(
-                setTime(
-                  time,
-                ),
+                setTime(time),
               )
             }
           />

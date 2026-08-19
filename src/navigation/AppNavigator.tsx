@@ -8,72 +8,38 @@ import {
   createBottomTabNavigator,
 } from '@react-navigation/bottom-tabs';
 
-// ======================================================
-// TAB SCREENS
-// ======================================================
-
 import HomeScreen from '../screens/Home';
 import BookingScreen from '../screens/Booking';
 import NotificationsScreen from '../screens/Notifications';
 import ProfileScreen from '../screens/Profile';
-import ProviderScreen from '../screens/Provider';
-
-// ======================================================
-// APP STACK SCREENS
-// ======================================================
-
 import ProviderSearchScreen from '../screens/ProviderSearch';
 import ProviderDetailsScreen from '../screens/ProviderDetails';
-
+import ReviewBookingScreen from '../screens/ReviewBooking';
 import SelectServiceScreen from '../screens/SelectService';
 import SelectDateTimeScreen from '../screens/SelectDateTime';
 import ServiceLocationScreen from '../screens/ServiceLocation';
+import ProblemDetailsScreen from '../screens/ProblemDetails';
+import MessagesScreen from '../screens/Messages';
 import BookingSummaryScreen from '../screens/BookingSummary';
 import BookingSuccessScreen from '../screens/BookingSuccess';
+import BookingDetailsScreen from '../screens/BookingDetails';
 
-// ======================================================
-// TAB PARAM LIST
-// ======================================================
+import AddressListScreen from '../screens/AddressList';
+import AddAddressScreen from '../screens/AddAddress';
 
-export type AppTabParamList = {
-  Home: undefined;
-  Search: undefined;
-  Bookings: undefined;
-  Notifications: undefined;
-  Profile: undefined;
-};
+import type {
+  AppTabParamList,
+  AppStackParamList,
+} from './types';
 
-// ======================================================
-// APP STACK PARAM LIST
-// ======================================================
-
-export type AppStackParamList = {
-  MainTabs: undefined;
-
-  ProviderSearch: undefined;
-
-  ProviderDetails: {
-    providerId: string;
-  };
-
-  SelectService: {
-    providerId: string;
-    providerName?: string;
-    serviceId?: string;
-  };
-
-  SelectDateTime: undefined;
-
-  ServiceLocation: undefined;
-
-  BookingSummary: undefined;
-
-  BookingSuccess: undefined;
-};
-
-// ======================================================
-// NAVIGATORS
-// ======================================================
+/*
+ * Re-export these types for older files that still import
+ * AppStackParamList from AppNavigator.
+ */
+export type {
+  AppTabParamList,
+  AppStackParamList,
+} from './types';
 
 const Tab =
   createBottomTabNavigator<AppTabParamList>();
@@ -81,10 +47,9 @@ const Tab =
 const Stack =
   createNativeStackNavigator<AppStackParamList>();
 
-// ======================================================
-// MAIN TABS
-// ======================================================
-
+/**
+ * Main bottom tab navigator.
+ */
 const MainTabs = () => {
   return (
     <Tab.Navigator
@@ -99,7 +64,9 @@ const MainTabs = () => {
 
       <Tab.Screen
         name="Search"
-        component={ProviderScreen}
+        component={
+          ProviderSearchScreen
+        }
       />
 
       <Tab.Screen
@@ -109,7 +76,9 @@ const MainTabs = () => {
 
       <Tab.Screen
         name="Notifications"
-        component={NotificationsScreen}
+        component={
+          NotificationsScreen
+        }
       />
 
       <Tab.Screen
@@ -120,73 +89,116 @@ const MainTabs = () => {
   );
 };
 
-// ======================================================
-// APP NAVIGATOR
-// ======================================================
-
+/**
+ * Authenticated application stack.
+ */
 const AppNavigator = () => {
   return (
     <Stack.Navigator
-      initialRouteName="MainTabs"
       screenOptions={{
         headerShown: false,
       }}
     >
-
-      {/* ================================
-          MAIN APPLICATION
-         ================================ */}
-
       <Stack.Screen
         name="MainTabs"
         component={MainTabs}
       />
 
-      {/* ================================
-          PROVIDER FLOW
-         ================================ */}
-
       <Stack.Screen
         name="ProviderSearch"
-        component={ProviderSearchScreen}
+        component={
+          ProviderSearchScreen
+        }
       />
 
       <Stack.Screen
         name="ProviderDetails"
-        component={ProviderDetailsScreen}
+        component={
+          ProviderDetailsScreen
+        }
       />
 
-      {/* ================================
-          BOOKING FLOW
-         ================================ */}
+      {/* Booking flow */}
 
       <Stack.Screen
         name="SelectService"
-        component={SelectServiceScreen}
+        component={
+          SelectServiceScreen
+        }
       />
 
       <Stack.Screen
         name="SelectDateTime"
-        component={SelectDateTimeScreen}
+        component={
+          SelectDateTimeScreen
+        }
       />
 
       <Stack.Screen
         name="ServiceLocation"
-        component={ServiceLocationScreen}
+        component={
+          ServiceLocationScreen
+        }
+      />
+
+      <Stack.Screen
+        name="ProblemDetails"
+        component={
+          ProblemDetailsScreen
+        }
       />
 
       <Stack.Screen
         name="BookingSummary"
-        component={BookingSummaryScreen}
+        component={
+          BookingSummaryScreen
+        }
       />
 
       <Stack.Screen
         name="BookingSuccess"
-        component={BookingSuccessScreen}
+        component={
+          BookingSuccessScreen
+        }
       />
 
+      <Stack.Screen
+        name="BookingDetails"
+        component={
+          BookingDetailsScreen
+        }
+      />
+      <Stack.Screen
+  name="Messages"
+  component={MessagesScreen}
+/>
+
+      {/* Address flow */}
+
+      <Stack.Screen
+        name="AddressList"
+        component={
+          AddressListScreen
+        }
+      />
+
+      <Stack.Screen
+        name="AddAddress"
+        component={
+          AddAddressScreen
+        }
+      />
+      <Stack.Screen
+  name="ReviewBooking"
+  component={ReviewBookingScreen}
+/>
+  <Stack.Screen
+  name="Notifications"
+  component={NotificationsScreen}
+/>
     </Stack.Navigator>
   );
+
 };
 
 export default AppNavigator;

@@ -6,6 +6,8 @@ import { baseApi } from '../api/baseApi';
 
 import bookingReducer from '../store/bookingSlice';
 
+import addressReducer
+  from './addressSlice'
 export const store = configureStore({
   reducer: {
     // Authentication state
@@ -16,6 +18,8 @@ export const store = configureStore({
 
     // Booking state
     booking: bookingReducer,
+      addresses:
+        addressReducer
   },
 
   middleware: getDefaultMiddleware =>

@@ -32,7 +32,7 @@ import {
 
 import {
   mockBookingServices,
-} from '../../mocks/bookingdata';
+} from '../../mocks/booking.mock';
 
 import BookingProgress from '../../components/BookingProgress';
 
