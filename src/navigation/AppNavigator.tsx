@@ -8,47 +8,68 @@ import {
   createBottomTabNavigator,
 } from '@react-navigation/bottom-tabs';
 
+// ======================================================
+// TAB SCREENS
+// ======================================================
+
 import HomeScreen from '../screens/Home';
 import BookingScreen from '../screens/Booking';
 import NotificationsScreen from '../screens/Notifications';
 import ProfileScreen from '../screens/Profile';
 import ProviderScreen from '../screens/Provider';
 
-// Make sure this file exists.
-// If your ProviderDetails screen is in a different folder,
-// change ONLY this import path.
-import ProviderDetailsScreen from '../screens/ProviderDetailsScreen';
+// ======================================================
+// APP STACK SCREENS
+// ======================================================
 
+import ProviderSearchScreen from '../screens/ProviderSearch';
+import ProviderDetailsScreen from '../screens/ProviderDetails';
+
+import SelectServiceScreen from '../screens/SelectService';
+import SelectDateTimeScreen from '../screens/SelectDateTime';
+import ServiceLocationScreen from '../screens/ServiceLocation';
+import BookingSummaryScreen from '../screens/BookingSummary';
+import BookingSuccessScreen from '../screens/BookingSuccess';
 
 // ======================================================
-// BOTTOM TAB PARAMS
+// TAB PARAM LIST
 // ======================================================
 
 export type AppTabParamList = {
   Home: undefined;
-
   Search: undefined;
-
   Bookings: undefined;
-
   Notifications: undefined;
-
   Profile: undefined;
 };
 
-
 // ======================================================
-// APP STACK PARAMS
+// APP STACK PARAM LIST
 // ======================================================
 
 export type AppStackParamList = {
   MainTabs: undefined;
 
+  ProviderSearch: undefined;
+
   ProviderDetails: {
     providerId: string;
   };
-};
 
+  SelectService: {
+    providerId: string;
+    providerName?: string;
+    serviceId?: string;
+  };
+
+  SelectDateTime: undefined;
+
+  ServiceLocation: undefined;
+
+  BookingSummary: undefined;
+
+  BookingSuccess: undefined;
+};
 
 // ======================================================
 // NAVIGATORS
@@ -60,9 +81,8 @@ const Tab =
 const Stack =
   createNativeStackNavigator<AppStackParamList>();
 
-
 // ======================================================
-// BOTTOM TABS
+// MAIN TABS
 // ======================================================
 
 const MainTabs = () => {
@@ -100,7 +120,6 @@ const MainTabs = () => {
   );
 };
 
-
 // ======================================================
 // APP NAVIGATOR
 // ======================================================
@@ -108,22 +127,66 @@ const MainTabs = () => {
 const AppNavigator = () => {
   return (
     <Stack.Navigator
+      initialRouteName="MainTabs"
       screenOptions={{
         headerShown: false,
       }}
     >
+
+      {/* ================================
+          MAIN APPLICATION
+         ================================ */}
+
       <Stack.Screen
         name="MainTabs"
         component={MainTabs}
+      />
+
+      {/* ================================
+          PROVIDER FLOW
+         ================================ */}
+
+      <Stack.Screen
+        name="ProviderSearch"
+        component={ProviderSearchScreen}
       />
 
       <Stack.Screen
         name="ProviderDetails"
         component={ProviderDetailsScreen}
       />
+
+      {/* ================================
+          BOOKING FLOW
+         ================================ */}
+
+      <Stack.Screen
+        name="SelectService"
+        component={SelectServiceScreen}
+      />
+
+      <Stack.Screen
+        name="SelectDateTime"
+        component={SelectDateTimeScreen}
+      />
+
+      <Stack.Screen
+        name="ServiceLocation"
+        component={ServiceLocationScreen}
+      />
+
+      <Stack.Screen
+        name="BookingSummary"
+        component={BookingSummaryScreen}
+      />
+
+      <Stack.Screen
+        name="BookingSuccess"
+        component={BookingSuccessScreen}
+      />
+
     </Stack.Navigator>
   );
 };
-
 
 export default AppNavigator;

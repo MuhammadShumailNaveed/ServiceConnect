@@ -1,30 +1,31 @@
-import {
-  configureStore,
-} from '@reduxjs/toolkit';
+import { configureStore } from '@reduxjs/toolkit';
 
 import authReducer from './authSlice';
 
-import {
-  baseApi,
-} from '../api/baseApi';
+import { baseApi } from '../api/baseApi';
 
-export const store =
-  configureStore({
-    reducer: {
-      auth: authReducer,
+import bookingReducer from '../store/bookingSlice';
 
-      [baseApi.reducerPath]:
-        baseApi.reducer,
-    },
+export const store = configureStore({
+  reducer: {
+    // Authentication state
+    auth: authReducer,
 
-    middleware: getDefaultMiddleware =>
-      getDefaultMiddleware().concat(
-        baseApi.middleware,
-      ),
-  });
+    // RTK Query API state
+    [baseApi.reducerPath]: baseApi.reducer,
 
-export type RootState =
-  ReturnType<typeof store.getState>;
+    // Booking state
+    booking: bookingReducer,
+  },
 
-export type AppDispatch =
-  typeof store.dispatch;
+  middleware: getDefaultMiddleware =>
+    getDefaultMiddleware().concat(
+      baseApi.middleware,
+    ),
+});
+
+export type RootState = ReturnType<
+  typeof store.getState
+>;
+
+export type AppDispatch = typeof store.dispatch;

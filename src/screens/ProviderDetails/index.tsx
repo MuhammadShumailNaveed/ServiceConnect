@@ -15,6 +15,14 @@ import {
   useRoute,
 } from '@react-navigation/native';
 
+import type {
+  NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
+
+import type {
+  RouteProp,
+} from '@react-navigation/native';
+
 import {
   useGetProviderByIdQuery,
 } from '../../api/endpoints/providerApi';
@@ -41,21 +49,32 @@ import {
   typography,
 } from '../../themes/typography';
 
-interface RouteParams {
-  providerId: string;
-}
+import type {
+  RootStackParamList,
+} from '../../navigation/RootNavigator';
+
+type NavigationProp =
+  NativeStackNavigationProp<
+    RootStackParamList
+  >;
+
+type ProviderDetailsRouteProp =
+  RouteProp<
+    RootStackParamList,
+    'ProviderDetails'
+  >;
 
 const ProviderDetailsScreen =
   () => {
     const navigation =
-      useNavigation();
+      useNavigation<NavigationProp>();
 
-    const route = useRoute();
+    const route =
+      useRoute<ProviderDetailsRouteProp>();
 
     const {
       providerId,
-    } =
-      route.params as RouteParams;
+    } = route.params;
 
     const {
       data: provider,
@@ -67,27 +86,57 @@ const ProviderDetailsScreen =
         providerId,
       );
 
+    /*
+     * --------------------------------------------------
+     * BOOK PROVIDER
+     * --------------------------------------------------
+     *
+     * Opens the booking flow and allows the user
+     * to select a service.
+     */
     const handleBookProvider =
       () => {
+        if (!provider) {
+          return;
+        }
+
         navigation.navigate(
-          'Booking' as never,
+          'SelectService',
           {
-            providerId,
-          } as never,
+            providerId:
+              provider.id,
+            providerName:
+              provider.name,
+          },
         );
       };
 
+    /*
+     * --------------------------------------------------
+     * BOOK PARTICULAR SERVICE
+     * --------------------------------------------------
+     *
+     * Opens the booking flow with the selected
+     * service ID.
+     */
     const handleServicePress =
       (
         service: ProviderService,
       ) => {
+        if (!provider) {
+          return;
+        }
+
         navigation.navigate(
-          'Booking' as never,
+          'SelectService',
           {
-            providerId,
+            providerId:
+              provider.id,
+            providerName:
+              provider.name,
             serviceId:
               service.id,
-          } as never,
+          },
         );
       };
 
@@ -198,7 +247,9 @@ const ProviderDetailsScreen =
         {/* HEADER */}
 
         <View
-          style={styles.navigationBar}
+          style={
+            styles.navigationBar
+          }
         >
           <TouchableOpacity
             style={

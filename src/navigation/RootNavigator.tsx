@@ -1,45 +1,83 @@
-import React from 'react';
+import React, {
+  useEffect,
+} from 'react';
 
 import {
-  createNativeStackNavigator,
-} from '@react-navigation/native-stack';
+  NavigationContainer,
+} from '@react-navigation/native';
 
-import HomeScreen from '../screens/Home';
+import AuthNavigator from './AuthNavigator';
+import AppNavigator from './AppNavigator';
 
-import ProviderSearchScreen from '../screens/ProviderSearchScreen';
+import SplashScreen from '../screens/SplashScreen';
 
-import ProviderDetailsScreen from '../screens/ProviderDetailsScreen';
+import {
+  useAppDispatch,
+  useAppSelector,
+} from '../store/hooks';
 
-const Stack =
-  createNativeStackNavigator();
+import {
+  setCredentials,
+  setInitializing,
+} from '../store/authSlice';
 
-const RootStack = () => {
+import {
+  sessionService,
+} from '../services/sessionService';
+
+const RootNavigator = () => {
+  const dispatch = useAppDispatch();
+
+  const {
+    isAuthenticated,
+    isInitializing,
+  } = useAppSelector(
+    state => state.auth,
+  );
+
+  useEffect(() => {
+    const initialize = async () => {
+      try {
+        const session =
+          await sessionService.restoreSession();
+
+        if (session) {
+          dispatch(
+            setCredentials({
+              user: session.user,
+              accessToken:
+                session.accessToken,
+            }),
+          );
+        }
+      } catch (error) {
+        console.log(
+          'Session restore error:',
+          error,
+        );
+      } finally {
+        dispatch(
+          setInitializing(false),
+        );
+      }
+    };
+
+    initialize();
+  }, [dispatch]);
+
+  if (isInitializing) {
+    return <SplashScreen />;
+  }
+
   return (
-    <Stack.Navigator
-      screenOptions={{
-        headerShown: false,
-      }}
-    >
-      <Stack.Screen
-        name="Home"
-        component={HomeScreen}
-      />
-
-      <Stack.Screen
-        name="ProviderSearch"
-        component={
-          ProviderSearchScreen
-        }
-      />
-
-      <Stack.Screen
-        name="ProviderDetails"
-        component={
-          ProviderDetailsScreen
-        }
-      />
-    </Stack.Navigator>
+    <NavigationContainer>
+      {isAuthenticated ? (
+        <AppNavigator />
+      ) : (
+        <AuthNavigator />
+      )}
+    </NavigationContainer>
   );
 };
 
-export default RootStack;
+export default RootNavigator;
