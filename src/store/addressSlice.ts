@@ -3,33 +3,21 @@ import {
   PayloadAction,
 } from '@reduxjs/toolkit';
 
-import {
+import type {
   Address,
 } from '../types/address';
-
-import {
-  mockAddresses,
-} from '../mocks/address.mock';
 
 interface AddressState {
   addresses: Address[];
 
-  selectedAddressId:
-    | string
-    | null;
+  selectedAddressId: string | null;
 }
 
-const initialState:
-  AddressState = {
-    addresses:
-      mockAddresses,
+const initialState: AddressState = {
+  addresses: [],
 
-    selectedAddressId:
-      mockAddresses.find(
-        address =>
-          address.isDefault,
-      )?.id ?? null,
-  };
+  selectedAddressId: null,
+};
 
 const addressSlice =
   createSlice({
@@ -38,6 +26,63 @@ const addressSlice =
     initialState,
 
     reducers: {
+      /*
+       * SET ADDRESSES
+       */
+
+      setAddresses: (
+        state,
+        action: PayloadAction<Address[]>,
+      ) => {
+        const addresses =
+          action.payload;
+
+        state.addresses =
+          addresses;
+
+        /*
+         * Prefer backend default address.
+         */
+
+        const defaultAddress =
+          addresses.find(
+            address =>
+              address.isDefault,
+          );
+
+        if (defaultAddress) {
+          state.selectedAddressId =
+            defaultAddress.id;
+
+          return;
+        }
+
+        /*
+         * Preserve currently selected address
+         * if it still exists.
+         */
+
+        if (
+          state.selectedAddressId &&
+          addresses.some(
+            address =>
+              address.id ===
+              state.selectedAddressId,
+          )
+        ) {
+          return;
+        }
+
+      
+        state.selectedAddressId =
+          addresses[0]?.id ??
+          null;
+      },
+
+
+      
+       // ADD ADDRESS
+       
       addAddress: (
         state,
         action: PayloadAction<Address>,
@@ -45,14 +90,19 @@ const addressSlice =
         const newAddress =
           action.payload;
 
-        if (
-          newAddress.isDefault
-        ) {
+        /*
+         * If this address is default,
+         * remove default status from others.
+         */
+
+        if (newAddress.isDefault) {
           state.addresses =
             state.addresses.map(
               address => ({
                 ...address,
-                isDefault: false,
+
+                isDefault:
+                  false,
               }),
             );
         }
@@ -61,13 +111,21 @@ const addressSlice =
           newAddress,
         );
 
-        if (
-          newAddress.isDefault
-        ) {
+        /*
+         * Automatically select a newly-created
+         *as default address.
+         */
+
+        if (newAddress.isDefault) {
           state.selectedAddressId =
             newAddress.id;
         }
       },
+
+
+      /*
+       * UPDATE ADDRESS
+       */
 
       updateAddress: (
         state,
@@ -76,13 +134,17 @@ const addressSlice =
         const updated =
           action.payload;
 
-        if (
-          updated.isDefault
-        ) {
+        /*
+         * If updated address becomes default,
+         *then we will remove default status from all others.
+         */
+
+        if (updated.isDefault) {
           state.addresses =
             state.addresses.map(
               address => ({
                 ...address,
+
                 isDefault:
                   address.id ===
                   updated.id,
@@ -102,6 +164,11 @@ const addressSlice =
             updated;
         }
       },
+
+
+      /*
+       *To DELETE ADDRESS
+       */
 
       deleteAddress: (
         state,
@@ -127,6 +194,11 @@ const addressSlice =
         }
       },
 
+
+      /*
+       * SELECT ADDRESS
+       */
+
       selectAddress: (
         state,
         action: PayloadAction<string>,
@@ -144,35 +216,65 @@ const addressSlice =
         }
       },
 
+
+      /*
+       * SET DEFAULT ADDRESS
+       */
+
       setDefaultAddress: (
         state,
         action: PayloadAction<string>,
       ) => {
+        const id =
+          action.payload;
+
+        const exists =
+          state.addresses.some(
+            address =>
+              address.id === id,
+          );
+
+        if (!exists) {
+          return;
+        }
+
         state.addresses =
           state.addresses.map(
             address => ({
               ...address,
 
               isDefault:
-                address.id ===
-                action.payload,
+                address.id === id,
             }),
           );
 
         state.selectedAddressId =
-          action.payload;
+          id;
+      },
+
+
+      /*
+       * CLEAR
+       */
+
+      clearAddresses: state => {
+        state.addresses = [];
+
+        state.selectedAddressId =
+          null;
       },
     },
   });
 
 export const {
+  setAddresses,
   addAddress,
   updateAddress,
   deleteAddress,
   selectAddress,
   setDefaultAddress,
+  clearAddresses,
 } =
   addressSlice.actions;
 
-export default
-  addressSlice.reducer;
+export default addressSlice.reducer;

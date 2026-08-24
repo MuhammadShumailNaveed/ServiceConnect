@@ -1,56 +1,47 @@
 import React, {
-  useState,
+  useEffect,
+  useMemo,
 } from 'react';
 
 import {
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
+  ActivityIndicator,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 
 import {
-  launchCamera,
-  launchImageLibrary,
-} from 'react-native-image-picker';
-
-import {
   useNavigation,
+  useRoute,
 } from '@react-navigation/native';
 
-import {
+import type {
   NativeStackNavigationProp,
 } from '@react-navigation/native-stack';
 
-import {
-  useDispatch,
-  useSelector,
-} from 'react-redux';
+import type {
+  RouteProp,
+} from '@react-navigation/native';
 
 import {
-  RootStackParamList,
-} from '../../navigation/RootNavigator';
+  useGetProviderByIdQuery,
+  useGetProviderServicesQuery,
+  useGetProviderAvailabilityQuery,
+  useGetProviderReviewsQuery,
+} from '../../api/endpoints/providerApi';
 
-import {
-  RootState,
-} from '../../store/store';
+import ProviderHeader from '../../components/ProviderHeader';
 
-import {
-  addAttachment,
-  removeAttachment,
-  setProblemDetails,
-} from '../../store/bookingSlice';
+import ProviderServiceCard from '../../components/ProviderServiceCard';
 
-import {
-  BookingAttachment,
-} from '../../types/bookings';
+import ProviderReviewCard from '../../components/ProviderReviewCard';
+
+import type {
+  ProviderDetails,
+  ProviderService,
+} from '../../types/providers';
 
 import {
   colors,
@@ -64,1051 +55,583 @@ import {
   typography,
 } from '../../themes/typography';
 
-type Navigation =
+import type {
+  RootStackParamList,
+} from '../../navigation/RootNavigator';
+
+type NavigationProp =
   NativeStackNavigationProp<
     RootStackParamList
   >;
 
-const MAX_ATTACHMENTS = 5;
+type ProviderDetailsRouteProp =
+  RouteProp<
+    RootStackParamList,
+    'ProviderDetails'
+  >;
 
-const ProblemDetailsScreen =
+const ProviderDetailsScreen =
   () => {
     const navigation =
-      useNavigation<Navigation>();
+      useNavigation<NavigationProp>();
 
-    const dispatch =
-      useDispatch();
+    const route =
+      useRoute<
+        ProviderDetailsRouteProp
+      >();
 
-    const booking =
-      useSelector(
-        (
-          state: RootState,
-        ) => state.booking,
+    const {
+      providerId,
+    } = route.params;
+
+    const {
+      data: providerResponse,
+      isLoading:
+        providerLoading,
+      isError:
+        providerError,
+      refetch:
+        refetchProvider,
+    } =
+      useGetProviderByIdQuery(
+        providerId,
       );
 
-    const [
-      problemDescription,
-      setProblemDescription,
-    ] = useState(
-      booking.problemDescription,
-    );
+    const {
+      data:
+        servicesResponse = [],
+      isLoading:
+        servicesLoading,
+    } =
+      useGetProviderServicesQuery(
+        providerId,
+      );
 
-    const [
-      additionalInstructions,
-      setAdditionalInstructions,
-    ] = useState(
-      booking.additionalInstructions,
-    );
+    const {
+      data:
+        availabilityResponse = [],
+      isLoading:
+        availabilityLoading,
+    } =
+      useGetProviderAvailabilityQuery(
+        providerId,
+      );
 
-    const [
-      submitting,
-      setSubmitting,
-    ] = useState(false);
+    const {
+      data:
+        reviewsResponse = [],
+      isLoading:
+        reviewsLoading,
+    } =
+      useGetProviderReviewsQuery(
+        providerId,
+      );
 
-    const [
-      error,
-      setError,
-    ] = useState('');
+    const provider:
+      ProviderDetails |
+      undefined =
+      useMemo(() => {
+        if (!providerResponse) {
+          return undefined;
+        }
 
-    const chooseImageSource =
-      () => {
-        Alert.alert(
-          'Add Photos',
-          'Choose how you want to add photos.',
-          [
-            {
-              text: 'Camera',
-              onPress:
-                openCamera,
-            },
-            {
-              text: 'Gallery',
-              onPress:
-                openGallery,
-            },
-            {
-              text: 'Cancel',
-              style:
-                'cancel',
-            },
-          ],
+        return {
+          ...providerResponse,
+
+          services:
+            servicesResponse.filter(
+              service =>
+                service.active !==
+                false,
+            ),
+
+          availability:
+            availabilityResponse,
+
+          reviews:
+            reviewsResponse,
+        };
+      }, [
+        providerResponse,
+        servicesResponse,
+        availabilityResponse,
+        reviewsResponse,
+      ]);
+
+    useEffect(() => {
+      if (providerError) {
+        console.error(
+          '[PROVIDER DETAILS] Failed to load provider.',
         );
-      };
+      }
+    }, [
+      providerError,
+    ]);
 
-    const openCamera =
-      async () => {
-        if (
-          booking.attachments
-            .length >=
-          MAX_ATTACHMENTS
-        ) {
-          Alert.alert(
-            'Maximum Photos',
-            `You can upload up to ${MAX_ATTACHMENTS} photos.`,
-          );
-
-          return;
-        }
-
-        const result =
-          await launchCamera({
-            mediaType:
-              'photo',
-
-            quality:
-              0.8,
-
-            maxWidth:
-              1600,
-
-            maxHeight:
-              1600,
-
-            saveToPhotos:
-              false,
-          });
-
-        if (
-          result.didCancel
-        ) {
+    const handleBookProvider =
+      () => {
+        if (!provider) {
           return;
         }
 
         if (
-          result.errorCode
-        ) {
-          Alert.alert(
-            'Camera Error',
-            result.errorMessage ??
-              'Unable to open the camera.',
-          );
-
-          return;
-        }
-
-        const asset =
-          result.assets?.[0];
-
-        if (!asset?.uri) {
-          return;
-        }
-
-        addImage(asset);
-      };
-
-    const openGallery =
-      async () => {
-        const remaining =
-          MAX_ATTACHMENTS -
-          booking.attachments
-            .length;
-
-        if (
-          remaining <= 0
-        ) {
-          Alert.alert(
-            'Maximum Photos',
-            `You can upload up to ${MAX_ATTACHMENTS} photos.`,
-          );
-
-          return;
-        }
-
-        const result =
-          await launchImageLibrary({
-            mediaType:
-              'photo',
-
-            selectionLimit:
-              remaining,
-
-            quality:
-              0.8,
-
-            maxWidth:
-              1600,
-
-            maxHeight:
-              1600,
-          });
-
-        if (
-          result.didCancel
+          provider.services.length ===
+          0
         ) {
           return;
         }
 
-        if (
-          result.errorCode
-        ) {
-          Alert.alert(
-            'Gallery Error',
-            result.errorMessage ??
-              'Unable to open the gallery.',
-          );
+        navigation.navigate(
+          'SelectService',
+          {
+            providerId:
+              provider.id,
 
-          return;
-        }
-
-        const assets =
-          result.assets ?? [];
-
-        assets.forEach(
-          asset => {
-            if (asset.uri) {
-              addImage(asset);
-            }
+            providerName:
+              provider.name,
           },
         );
       };
 
-    const addImage = (
-      asset: {
-        uri?: string;
-        fileName?: string;
-        type?: string;
-        fileSize?: number;
-      },
-    ) => {
-      if (!asset.uri) {
-        return;
-      }
-
-      if (
-        booking.attachments
-          .length >=
-        MAX_ATTACHMENTS
-      ) {
-        return;
-      }
-
-      const attachment:
-        BookingAttachment = {
-        id:
-          `${Date.now()}_${Math.random()
-            .toString(36)
-            .slice(2)}`,
-
-        uri:
-          asset.uri,
-
-        fileName:
-          asset.fileName,
-
-        type:
-          asset.type,
-
-        fileSize:
-          asset.fileSize,
-      };
-
-      dispatch(
-        addAttachment(
-          attachment,
-        ),
-      );
-    };
-
-    const removeImage =
-      (id: string) => {
-        dispatch(
-          removeAttachment(id),
-        );
-      };
-
-    const handleContinue =
-      () => {
-        const description =
-          problemDescription.trim();
-
-        if (!description) {
-          setError(
-            'Please describe the problem before continuing.',
-          );
-
+    const handleServicePress =
+      (
+        service: ProviderService,
+      ) => {
+        if (!provider) {
           return;
         }
-
-        if (
-          description.length <
-          10
-        ) {
-          setError(
-            'Please provide a little more detail about the problem.',
-          );
-
-          return;
-        }
-
-        setError('');
-        setSubmitting(true);
-
-        dispatch(
-          setProblemDetails({
-            problemDescription:
-              description,
-
-            additionalInstructions:
-              additionalInstructions.trim(),
-          }),
-        );
-
-        setSubmitting(false);
 
         navigation.navigate(
-          'BookingSummary',
+          'SelectService',
+          {
+            providerId:
+              provider.id,
+
+            providerName:
+              provider.name,
+
+            serviceId:
+              service.id,
+          },
         );
       };
+
+    const loading =
+      providerLoading ||
+      servicesLoading ||
+      availabilityLoading ||
+      reviewsLoading;
+
+    if (
+      loading &&
+      !provider
+    ) {
+      return (
+        <SafeAreaView
+          style={styles.container}
+        >
+          <View
+            style={
+              styles.centerContainer
+            }
+          >
+            <ActivityIndicator
+              size="large"
+              color={
+                colors.primary
+              }
+            />
+
+            <Text
+              style={
+                styles.loadingText
+              }
+            >
+              Loading provider...
+            </Text>
+          </View>
+        </SafeAreaView>
+      );
+    }
+
+    if (
+      providerError ||
+      !provider
+    ) {
+      return (
+        <SafeAreaView
+          style={styles.container}
+        >
+          <View
+            style={
+              styles.centerContainer
+            }
+          >
+            <Text
+              style={
+                styles.errorIcon
+              }
+            >
+              ⚠️
+            </Text>
+
+            <Text
+              style={
+                styles.errorTitle
+              }
+            >
+              Provider unavailable
+            </Text>
+
+            <Text
+              style={
+                styles.errorMessage
+              }
+            >
+              We couldn't load this
+              provider right now.
+            </Text>
+
+            <TouchableOpacity
+              style={
+                styles.retryButton
+              }
+              onPress={() =>
+                refetchProvider()
+              }
+            >
+              <Text
+                style={
+                  styles.retryText
+                }
+              >
+                Try Again
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      );
+    }
 
     return (
       <SafeAreaView
         style={styles.container}
       >
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={
-            Platform.OS ===
-            'ios'
-              ? 'padding'
-              : undefined
+        <ScrollView
+          showsVerticalScrollIndicator={
+            false
+          }
+          contentContainerStyle={
+            styles.content
           }
         >
-          <View
-            style={styles.header}
-          >
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() =>
-                navigation.goBack()
-              }
-              style={
-                styles.backButton
-              }
-            >
-              <Text
-                style={
-                  styles.backIcon
-                }
-              >
-                ‹
-              </Text>
-            </TouchableOpacity>
+          <ProviderHeader
+            provider={provider}
+          />
 
+          <View
+            style={
+              styles.section
+            }
+          >
             <Text
               style={
-                styles.headerTitle
+                styles.sectionTitle
               }
             >
-              Problem Details
+              Services
             </Text>
 
-            <View
-              style={
-                styles.headerPlaceholder
-              }
-            />
+            {provider.services.length ===
+            0 ? (
+              <Text
+                style={
+                  styles.emptyText
+                }
+              >
+                No services available.
+              </Text>
+            ) : (
+              provider.services.map(
+                service => (
+                  <ProviderServiceCard
+                    key={
+                      service.id
+                    }
+                    service={
+                      service
+                    }
+                    onPress={() =>
+                      handleServicePress(
+                        service,
+                      )
+                    }
+                  />
+                ),
+              )
+            )}
           </View>
 
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={
-              false
-            }
-            contentContainerStyle={
-              styles.content
+          <View
+            style={
+              styles.section
             }
           >
-            <View
-              style={
-                styles.progressContainer
-              }
-            >
-              <View
-                style={
-                  styles.progressBackground
-                }
-              >
-                <View
-                  style={
-                    styles.progress
-                  }
-                />
-              </View>
-
-              <Text
-                style={
-                  styles.progressText
-                }
-              >
-                Tell us what you need
-              </Text>
-            </View>
-
             <Text
               style={
-                styles.title
+                styles.sectionTitle
               }
             >
-              What's the problem?
+              Availability
             </Text>
 
-            <Text
-              style={
-                styles.subtitle
-              }
-            >
-              Give the service provider
-              enough information to
-              understand what needs to
-              be done.
-            </Text>
-
-            <Text
-              style={
-                styles.label
-              }
-            >
-              Problem Description
+            {provider.availability.length ===
+            0 ? (
               <Text
                 style={
-                  styles.required
+                  styles.emptyText
                 }
               >
-                {' '}*
+                No availability information
+                is currently available.
               </Text>
-            </Text>
-
-            <TextInput
-              value={
-                problemDescription
-              }
-              onChangeText={text => {
-                setProblemDescription(
-                  text,
-                );
-                setError('');
-              }}
-              placeholder="Example: My kitchen sink is leaking from underneath..."
-              placeholderTextColor={
-                colors.textMuted
-              }
-              multiline
-              textAlignVertical="top"
-              maxLength={1000}
-              style={
-                styles.descriptionInput
-              }
-            />
-
-            <View
-              style={
-                styles.characterRow
-              }
-            >
-              <Text
-                style={
-                  styles.helperText
-                }
-              >
-                Be as specific as possible.
-              </Text>
-
-              <Text
-                style={
-                  styles.characterCount
-                }
-              >
-                {
-                  problemDescription.length
-                }
-                /1000
-              </Text>
-            </View>
-
-            <Text
-              style={
-                styles.label
-              }
-            >
-              Additional Instructions
-            </Text>
-
-            <TextInput
-              value={
-                additionalInstructions
-              }
-              onChangeText={
-                setAdditionalInstructions
-              }
-              placeholder="Anything else the provider should know?"
-              placeholderTextColor={
-                colors.textMuted
-              }
-              multiline
-              textAlignVertical="top"
-              maxLength={500}
-              style={
-                styles.instructionsInput
-              }
-            />
-
-            <View
-              style={
-                styles.photoHeader
-              }
-            >
-              <View
-                style={
-                  styles.photoHeaderText
-                }
-              >
-                <Text
-                  style={
-                    styles.label
-                  }
-                >
-                  Add Photos
-                </Text>
-
-                <Text
-                  style={
-                    styles.photoHint
-                  }
-                >
-                  Photos help providers
-                  understand the problem.
-                </Text>
-              </View>
-
-              <Text
-                style={
-                  styles.photoCount
-                }
-              >
-                {
-                  booking.attachments
-                    .length
-                }/{MAX_ATTACHMENTS}
-              </Text>
-            </View>
-
-            {booking.attachments
-              .length > 0 && (
-              <View
-                style={
-                  styles.previewGrid
-                }
-              >
-                {booking.attachments.map(
-                  attachment => (
-                    <View
-                      key={
-                        attachment.id
-                      }
+            ) : (
+              provider.availability.map(
+                item => (
+                  <View
+                    key={
+                      item.id
+                    }
+                    style={
+                      styles.availabilityRow
+                    }
+                  >
+                    <Text
                       style={
-                        styles.previewContainer
+                        styles.dayText
                       }
                     >
-                      <Image
-                        source={{
-                          uri:
-                            attachment.uri,
-                        }}
-                        style={
-                          styles.preview
-                        }
-                      />
+                      {item.day}
+                    </Text>
 
-                      <TouchableOpacity
-                        activeOpacity={
-                          0.8
-                        }
-                        onPress={() =>
-                          removeImage(
-                            attachment.id,
-                          )
-                        }
-                        style={
-                          styles.removeButton
-                        }
-                      >
-                        <Text
-                          style={
-                            styles.removeText
-                          }
-                        >
-                          ×
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  ),
-                )}
-              </View>
+                    <Text
+                      style={
+                        styles.timeText
+                      }
+                    >
+                      {item.isAvailable
+                        ? `${item.startTime} - ${item.endTime}`
+                        : 'Unavailable'}
+                    </Text>
+                  </View>
+                ),
+              )
             )}
+          </View>
 
-            {booking.attachments
-              .length <
-              MAX_ATTACHMENTS && (
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={
-                  chooseImageSource
-                }
-                style={
-                  styles.addPhotoButton
-                }
-              >
-                <View
-                  style={
-                    styles.cameraIconContainer
-                  }
-                >
-                  <Text
-                    style={
-                      styles.cameraIcon
-                    }
-                  >
-                    +
-                  </Text>
-                </View>
-
-                <View>
-                  <Text
-                    style={
-                      styles.addPhotoTitle
-                    }
-                  >
-                    Add Photos
-                  </Text>
-
-                  <Text
-                    style={
-                      styles.addPhotoSubtitle
-                    }
-                  >
-                    Camera or gallery
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            )}
-
-            <View
+          <View
+            style={
+              styles.section
+            }
+          >
+            <Text
               style={
-                styles.infoBox
+                styles.sectionTitle
               }
             >
+              Reviews
+            </Text>
+
+            {provider.reviews.length ===
+            0 ? (
               <Text
                 style={
-                  styles.infoIcon
+                  styles.emptyText
                 }
               >
-                ⓘ
+                No reviews yet.
               </Text>
+            ) : (
+              provider.reviews.map(
+                review => (
+                  <ProviderReviewCard
+                    key={
+                      review.id
+                    }
+                    review={
+                      review
+                    }
+                  />
+                ),
+              )
+            )}
+          </View>
 
-              <Text
-                style={
-                  styles.infoText
-                }
-              >
-                Your photos will only be
-                shared with the service
-                provider assigned to this
-                booking.
-              </Text>
-            </View>
-
-            {error ? (
-              <Text
-                style={
-                  styles.error
-                }
-              >
-                {error}
-              </Text>
-            ) : null}
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              disabled={
-                submitting
+          <TouchableOpacity
+            style={
+              styles.bookButton
+            }
+            onPress={
+              handleBookProvider
+            }
+            disabled={
+              provider.services.length ===
+              0
+            }
+          >
+            <Text
+              style={
+                styles.bookButtonText
               }
-              onPress={
-                handleContinue
-              }
-              style={[
-                styles.continueButton,
-                submitting &&
-                  styles.disabledButton,
-              ]}
             >
-              <Text
-                style={
-                  styles.continueText
-                }
-              >
-                {submitting
-                  ? 'Please wait...'
-                  : 'Continue'}
-              </Text>
-
-              {!submitting && (
-                <Text
-                  style={
-                    styles.continueArrow
-                  }
-                >
-                  →
-                </Text>
-              )}
-            </TouchableOpacity>
-          </ScrollView>
-        </KeyboardAvoidingView>
+              Book Now
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
       </SafeAreaView>
     );
   };
 
-const styles =
-  StyleSheet.create({
-    flex: {
-      flex: 1,
-    },
+const styles = {
+  container: {
+    flex: 1,
+    backgroundColor:
+      colors.background,
+  },
 
-    container: {
-      flex: 1,
-      backgroundColor:
-        colors.background,
-    },
+  content: {
+    padding:
+      spacing.lg,
+    paddingBottom:
+      spacing.xl * 2,
+  },
 
-    header: {
-      height: 58,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent:
-        'space-between',
-      paddingHorizontal:
-        spacing.md,
-      backgroundColor:
-        colors.surface,
-      borderBottomWidth: 1,
-      borderBottomColor:
-        colors.border,
-    },
+  centerContainer: {
+    flex: 1,
+    alignItems:
+      'center' as const,
+    justifyContent:
+      'center' as const,
+    padding:
+      spacing.lg,
+  },
 
-    backButton: {
-      width: 40,
-      height: 40,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+  loadingText: {
+    ...typography.bodyMedium,
+    color:
+      colors.textSecondary,
+    marginTop:
+      spacing.md,
+  },
 
-    backIcon: {
-      fontSize: 38,
-      color: colors.text,
-      lineHeight: 40,
-    },
+  errorIcon: {
+    fontSize: 42,
+    marginBottom:
+      spacing.md,
+  },
 
-    headerTitle: {
-      ...typography.bodyMedium,
-      color: colors.text,
-      fontWeight: '800',
-    },
+  errorTitle: {
+    ...typography.h3,
+    color:
+      colors.text,
+    textAlign:
+      'center' as const,
+  },
 
-    headerPlaceholder: {
-      width: 40,
-    },
+  errorMessage: {
+    ...typography.bodyMedium,
+    color:
+      colors.textSecondary,
+    textAlign:
+      'center' as const,
+    marginTop:
+      spacing.sm,
+  },
 
-    content: {
-      padding: spacing.lg,
-      paddingBottom:
-        spacing.xl * 2,
-    },
+  retryButton: {
+    marginTop:
+      spacing.lg,
+    backgroundColor:
+      colors.primary,
+    paddingHorizontal:
+      spacing.xl,
+    paddingVertical:
+      spacing.md,
+    borderRadius: 10,
+  },
 
-    progressContainer: {
-      marginBottom:
-        spacing.xl,
-    },
+  retryText: {
+    ...typography.bodyMedium,
+    color:
+      colors.white,
+    fontWeight:
+      '700' as const,
+  },
 
-    progressBackground: {
-      height: 5,
-      borderRadius: 5,
-      backgroundColor:
-        '#E5E7E9',
-      overflow: 'hidden',
-    },
+  section: {
+    marginTop:
+      spacing.lg,
+  },
 
-    progress: {
-      width: '75%',
-      height: 5,
-      borderRadius: 5,
-      backgroundColor:
-        colors.primary,
-    },
+  sectionTitle: {
+    ...typography.h3,
+    color:
+      colors.text,
+    marginBottom:
+      spacing.sm,
+  },
 
-    progressText: {
-      ...typography.caption,
-      color:
-        colors.textSecondary,
-      marginTop: spacing.xs,
-    },
+  emptyText: {
+    ...typography.bodySmall,
+    color:
+      colors.textMuted,
+  },
 
-    title: {
-      ...typography.h2,
-      color: colors.text,
-      fontWeight: '800',
-    },
+  availabilityRow: {
+    flexDirection:
+      'row' as const,
+    justifyContent:
+      'space-between' as const,
+    paddingVertical:
+      spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor:
+      colors.border,
+  },
 
-    subtitle: {
-      ...typography.bodySmall,
-      color:
-        colors.textSecondary,
-      lineHeight: 20,
-      marginTop: spacing.xs,
-      marginBottom:
-        spacing.xl,
-    },
+  dayText: {
+    ...typography.bodySmall,
+    color:
+      colors.text,
+    fontWeight:
+      '600' as const,
+  },
 
-    label: {
-      ...typography.bodySmall,
-      color: colors.text,
-      fontWeight: '800',
-      marginBottom:
-        spacing.xs,
-    },
+  timeText: {
+    ...typography.bodySmall,
+    color:
+      colors.textSecondary,
+  },
 
-    required: {
-      color: '#C62828',
-    },
+  bookButton: {
+    marginTop:
+      spacing.xl,
+    backgroundColor:
+      colors.primary,
+    paddingVertical:
+      spacing.md,
+    borderRadius: 12,
+    alignItems:
+      'center' as const,
+  },
 
-    descriptionInput: {
-      minHeight: 145,
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-      borderRadius: 14,
-      backgroundColor:
-        colors.surface,
-      color: colors.text,
-      paddingHorizontal:
-        spacing.md,
-      paddingVertical:
-        spacing.md,
-      fontSize: 14,
-      lineHeight: 21,
-    },
+  bookButtonText: {
+    ...typography.bodyMedium,
+    color:
+      colors.white,
+    fontWeight:
+      '700' as const,
+  },
+};
 
-    characterRow: {
-      flexDirection: 'row',
-      justifyContent:
-        'space-between',
-      marginTop: 5,
-      marginBottom:
-        spacing.lg,
-    },
-
-    helperText: {
-      ...typography.caption,
-      color:
-        colors.textSecondary,
-    },
-
-    characterCount: {
-      ...typography.caption,
-      color:
-        colors.textSecondary,
-    },
-
-    instructionsInput: {
-      minHeight: 100,
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-      borderRadius: 14,
-      backgroundColor:
-        colors.surface,
-      color: colors.text,
-      paddingHorizontal:
-        spacing.md,
-      paddingVertical:
-        spacing.md,
-      fontSize: 14,
-      lineHeight: 21,
-      marginBottom:
-        spacing.lg,
-    },
-
-    photoHeader: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      justifyContent:
-        'space-between',
-    },
-
-    photoHeaderText: {
-      flex: 1,
-    },
-
-    photoHint: {
-      ...typography.caption,
-      color:
-        colors.textSecondary,
-      marginBottom:
-        spacing.md,
-    },
-
-    photoCount: {
-      ...typography.caption,
-      color:
-        colors.primary,
-      fontWeight: '800',
-      marginBottom:
-        spacing.md,
-    },
-
-    previewGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      marginBottom:
-        spacing.sm,
-    },
-
-    previewContainer: {
-      width: 100,
-      height: 100,
-      marginRight: 10,
-      marginBottom: 10,
-      position: 'relative',
-    },
-
-    preview: {
-      width: 100,
-      height: 100,
-      borderRadius: 14,
-      backgroundColor:
-        '#F2F2F2',
-    },
-
-    removeButton: {
-      position: 'absolute',
-      right: -7,
-      top: -7,
-      width: 25,
-      height: 25,
-      borderRadius: 13,
-      backgroundColor:
-        '#222222',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
-    removeText: {
-      color: '#FFFFFF',
-      fontSize: 18,
-      fontWeight: '700',
-      lineHeight: 20,
-    },
-
-    addPhotoButton: {
-      minHeight: 72,
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-      borderRadius: 14,
-      borderStyle: 'dashed',
-      backgroundColor:
-        colors.surface,
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal:
-        spacing.md,
-      marginBottom:
-        spacing.md,
-    },
-
-    cameraIconContainer: {
-      width: 44,
-      height: 44,
-      borderRadius: 12,
-      backgroundColor:
-        '#EAF8FA',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight:
-        spacing.md,
-    },
-
-    cameraIcon: {
-      fontSize: 28,
-      color: colors.primary,
-      fontWeight: '300',
-    },
-
-    addPhotoTitle: {
-      ...typography.bodySmall,
-      color: colors.text,
-      fontWeight: '800',
-    },
-
-    addPhotoSubtitle: {
-      ...typography.caption,
-      color:
-        colors.textSecondary,
-      marginTop: 2,
-    },
-
-    infoBox: {
-      flexDirection: 'row',
-      padding: spacing.md,
-      borderRadius: 12,
-      backgroundColor:
-        '#F1F8FA',
-      marginTop: spacing.sm,
-    },
-
-    infoIcon: {
-      color: colors.primary,
-      fontSize: 18,
-      marginRight: spacing.sm,
-    },
-
-    infoText: {
-      flex: 1,
-      ...typography.caption,
-      color:
-        colors.textSecondary,
-      lineHeight: 18,
-    },
-
-    error: {
-      ...typography.bodySmall,
-      color: '#C62828',
-      marginTop: spacing.md,
-    },
-
-    continueButton: {
-      minHeight: 54,
-      borderRadius: 14,
-      backgroundColor:
-        colors.primary,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: spacing.xl,
-    },
-
-    disabledButton: {
-      opacity: 0.6,
-    },
-
-    continueText: {
-      ...typography.button,
-      color: colors.white,
-    },
-
-    continueArrow: {
-      color: colors.white,
-      fontSize: 22,
-      marginLeft: spacing.sm,
-    },
-  });
-
-export default ProblemDetailsScreen;
+export default ProviderDetailsScreen;

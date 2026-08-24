@@ -1,9 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 
 import {
+  ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -14,6 +17,7 @@ import {
 } from 'react-native';
 
 import {
+  RouteProp,
   useNavigation,
   useRoute,
 } from '@react-navigation/native';
@@ -22,34 +26,22 @@ import type {
   NativeStackNavigationProp,
 } from '@react-navigation/native-stack';
 
-import type {
-  RouteProp,
-} from '@react-navigation/native';
+import {
+  useGetBookingQuery,
+  useCreateReviewMutation,
+} from '../../api/endpoints/bookingApi';
 
 import type {
   RootStackParamList,
-} from '../../navigation/RootNavigator';
+} from '../../navigation/types';
 
 import {
   colors,
 } from '../../themes/colors';
 
-import {
-  spacing,
-} from '../../themes/spacing';
-
-import {
-  typography,
-} from '../../themes/typography';
-
-import {
-  mockBookings,
-} from '../../mocks/booking.mock';
-
 type NavigationProp =
   NativeStackNavigationProp<
-    RootStackParamList,
-    'ReviewBooking'
+    RootStackParamList
   >;
 
 type ReviewRouteProp =
@@ -58,663 +50,451 @@ type ReviewRouteProp =
     'ReviewBooking'
   >;
 
-const ReviewBookingScreen =
-  () => {
-    const navigation =
-      useNavigation<NavigationProp>();
+const ReviewBooking = () => {
+  const navigation =
+    useNavigation<NavigationProp>();
 
-    const route =
-      useRoute<ReviewRouteProp>();
+  const route =
+    useRoute<ReviewRouteProp>();
 
-    const {
-      bookingId,
-    } = route.params;
+  const bookingId =
+    route.params.bookingId;
 
-    const booking =
-      useMemo(
-        () =>
-          mockBookings.find(
-            item =>
-              item.id ===
-              bookingId,
-          ),
-        [bookingId],
-      );
+  const {
+    data: booking,
+    isLoading,
+    isFetching,
+    error,
+  } = useGetBookingQuery(
+    bookingId,
+  );
 
-    const [rating, setRating] =
-      useState(0);
+  const [
+    createReview,
+  ] = useCreateReviewMutation();
 
-    const [comment, setComment] =
-      useState('');
+  const [
+    rating,
+    setRating,
+  ] = useState<number>(0);
 
-    const [submitted, setSubmitted] =
-      useState(false);
+  const [
+    comment,
+    setComment,
+  ] = useState<string>('');
 
-    if (!booking) {
-      return (
-        <SafeAreaView
-          style={styles.container}
-        >
-          <View
-            style={
-              styles.centerContainer
-            }
-          >
-            <Text
-              style={
-                styles.errorIcon
-              }
-            >
-              !
-            </Text>
+  const [
+    submittedReview,
+    setSubmittedReview,
+  ] = useState<boolean>(false);
 
-            <Text
-              style={
-                styles.errorTitle
-              }
-            >
-              Booking Not Found
-            </Text>
+  const isCompleted =
+    booking?.status ===
+    'completed';
 
-            <Text
-              style={
-                styles.errorText
-              }
-            >
-              We couldn't find this
-              booking.
-            </Text>
+  const bookingDate =
+    useMemo(() => {
+      if (!booking?.scheduled_at) {
+        return 'Not available';
+      }
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() =>
-                navigation.goBack()
-              }
-              style={
-                styles.primaryButton
-              }
-            >
-              <Text
-                style={
-                  styles.primaryButtonText
-                }
-              >
-                Go Back
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      );
-    }
+      const date =
+        new Date(
+          booking.scheduled_at,
+        );
 
-    /*
-     * --------------------------------------------------
-     * BUSINESS RULES
-     * --------------------------------------------------
-     *
-     * Reviews are only allowed for completed bookings.
-     *
-     * The backend will enforce this again once integrated.
-     */
+      if (
+        Number.isNaN(
+          date.getTime(),
+        )
+      ) {
+        return booking.scheduled_at;
+      }
 
-    const isCompleted =
-      booking.status ===
-      'completed';
+      return date.toLocaleString();
+    }, [
+      booking?.scheduled_at,
+    ]);
 
-    /*
-     * If your mock booking already contains a review,
-     * treat it as already reviewed.
-     *
-     * We intentionally keep this flexible because your
-     * current mock model may use a different review field.
-     */
-    const existingReview =
-      (booking as any).review;
+  const handleSubmit =
+    useCallback(
+      async () => {
+        if (!booking) {
+          return;
+        }
 
-    const hasExistingReview =
-      Boolean(existingReview);
-
-    const handleRating =
-      (value: number) => {
-        setRating(value);
-      };
-
-    const handleSubmit =
-      () => {
         if (!isCompleted) {
           Alert.alert(
-            'Review Unavailable',
-            'You can only review a completed booking.',
+            'Review unavailable',
+            'You can review a booking after the service has been completed.',
           );
 
           return;
         }
 
-        if (hasExistingReview) {
+        if (rating < 1) {
           Alert.alert(
-            'Already Reviewed',
-            'You have already submitted a review for this booking.',
+            'Rating required',
+            'Please select a rating before submitting your review.',
           );
 
           return;
         }
 
-        if (
-          rating < 1 ||
-          rating > 5
-        ) {
+        try {
+
+          await createReview({
+            bookingId:
+              booking.id,
+            review: {
+              rating,
+              comment:
+                comment.trim(),
+            },
+          }).unwrap();
+
+          setSubmittedReview(
+            true,
+          );
+
           Alert.alert(
-            'Rating Required',
-            'Please select a rating between 1 and 5 stars.',
+            'Review submitted',
+            'Thank you for sharing your experience.',
+          );
+        } catch (submitError) {
+          console.error(
+            '[REVIEW] Failed to submit review:',
+            submitError,
           );
 
-          return;
-        }
-
-        if (
-          comment.trim().length ===
-          0
-        ) {
           Alert.alert(
-            'Comment Required',
-            'Please write a short comment about your experience.',
+            'Unable to submit review',
+            'Something went wrong while submitting your review. Please try again.',
           );
-
-          return;
         }
+      },
+      [
+        booking,
+        comment,
+        createReview,
+        isCompleted,
+        rating,
+      ],
+    );
 
-        setSubmitted(true);
-      };
-
-    /*
-     * --------------------------------------------------
-     * SUCCESS STATE
-     * --------------------------------------------------
-     */
-
-    if (submitted) {
-      return (
-        <SafeAreaView
-          style={styles.container}
-        >
-          <View
-            style={
-              styles.successContainer
-            }
-          >
-            <View
-              style={
-                styles.successIconContainer
-              }
-            >
-              <Text
-                style={
-                  styles.successIcon
-                }
-              >
-                ✓
-              </Text>
-            </View>
-
-            <Text
-              style={
-                styles.successTitle
-              }
-            >
-              Review Submitted
-            </Text>
-
-            <Text
-              style={
-                styles.successText
-              }
-            >
-              Thank you for sharing your
-              experience with{' '}
-              {
-                booking.provider
-                  .name
-              }
-              .
-            </Text>
-
-            <View
-              style={
-                styles.successRating
-              }
-            >
-              {[
-                1,
-                2,
-                3,
-                4,
-                5,
-              ].map(star => (
-                <Text
-                  key={star}
-                  style={
-                    styles.successStar
-                  }
-                >
-                  {star <=
-                  rating
-                    ? '★'
-                    : '☆'}
-                </Text>
-              ))}
-            </View>
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() =>
-                navigation.goBack()
-              }
-              style={
-                styles.primaryButton
-              }
-            >
-              <Text
-                style={
-                  styles.primaryButtonText
-                }
-              >
-                Done
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      );
-    }
-
-    /*
-     * --------------------------------------------------
-     * ALREADY REVIEWED
-     * --------------------------------------------------
-     */
-
-    if (
-      hasExistingReview
-    ) {
-      return (
-        <SafeAreaView
-          style={styles.container}
-        >
-          <ScrollView
-            showsVerticalScrollIndicator={
-              false
-            }
-            contentContainerStyle={
-              styles.content
-            }
-          >
-            <View
-              style={
-                styles.header
-              }
-            >
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() =>
-                  navigation.goBack()
-                }
-                style={
-                  styles.backButton
-                }
-              >
-                <Text
-                  style={
-                    styles.backIcon
-                  }
-                >
-                  ‹
-                </Text>
-              </TouchableOpacity>
-
-              <Text
-                style={
-                  styles.headerTitle
-                }
-              >
-                Your Review
-              </Text>
-
-              <View
-                style={
-                  styles.headerSpacer
-                }
-              />
-            </View>
-
-            <View
-              style={
-                styles.providerCard
-              }
-            >
-              <View
-                style={
-                  styles.providerAvatar
-                }
-              >
-                <Text
-                  style={
-                    styles.providerAvatarText
-                  }
-                >
-                  {booking.provider.name
-                    .charAt(0)
-                    .toUpperCase()}
-                </Text>
-              </View>
-
-              <View
-                style={
-                  styles.providerInfo
-                }
-              >
-                <Text
-                  style={
-                    styles.providerName
-                  }
-                >
-                  {
-                    booking.provider
-                      .name
-                  }
-                </Text>
-
-                <Text
-                  style={
-                    styles.serviceName
-                  }
-                >
-                  {
-                    booking.service
-                      .name
-                  }
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={
-                styles.reviewCard
-              }
-            >
-              <Text
-                style={
-                  styles.sectionTitle
-                }
-              >
-                Your rating
-              </Text>
-
-              <View
-                style={
-                  styles.starsRow
-                }
-              >
-                {[
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                ].map(star => (
-                  <Text
-                    key={star}
-                    style={
-                      styles.reviewStar
-                    }
-                  >
-                    {star <=
-                    Number(
-                      existingReview.rating,
-                    )
-                      ? '★'
-                      : '☆'}
-                  </Text>
-                ))}
-              </View>
-
-              <Text
-                style={
-                  styles.reviewComment
-                }
-              >
-                {
-                  existingReview.comment
-                }
-              </Text>
-            </View>
-
-            {existingReview.providerResponse ? (
-              <View
-                style={
-                  styles.responseCard
-                }
-              >
-                <Text
-                  style={
-                    styles.responseTitle
-                  }
-                >
-                  Provider Response
-                </Text>
-
-                <Text
-                  style={
-                    styles.responseText
-                  }
-                >
-                  {
-                    existingReview.providerResponse
-                  }
-                </Text>
-              </View>
-            ) : null}
-          </ScrollView>
-        </SafeAreaView>
-      );
-    }
-
-    /*
-     * --------------------------------------------------
-     * NOT COMPLETED
-     * --------------------------------------------------
-     */
-
-    if (!isCompleted) {
-      return (
-        <SafeAreaView
-          style={styles.container}
-        >
-          <View
-            style={
-              styles.centerContainer
-            }
-          >
-            <View
-              style={
-                styles.lockContainer
-              }
-            >
-              <Text
-                style={
-                  styles.lockIcon
-                }
-              >
-                🔒
-              </Text>
-            </View>
-
-            <Text
-              style={
-                styles.errorTitle
-              }
-            >
-              Review Not Available
-            </Text>
-
-            <Text
-              style={
-                styles.errorText
-              }
-            >
-              You can review a provider
-              after the booking has been
-              completed.
-            </Text>
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() =>
-                navigation.goBack()
-              }
-              style={
-                styles.primaryButton
-              }
-            >
-              <Text
-                style={
-                  styles.primaryButtonText
-                }
-              >
-                Back to Booking
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      );
-    }
-
+  if (
+    isLoading ||
+    isFetching
+  ) {
     return (
       <SafeAreaView
         style={styles.container}
       >
-        <KeyboardAvoidingView
-          style={
-            styles.keyboardContainer
-          }
-          behavior={
-            Platform.OS === 'ios'
-              ? 'padding'
-              : undefined
-          }
+        <View
+          style={styles.loading}
         >
-          <ScrollView
-            showsVerticalScrollIndicator={
-              false
+          <ActivityIndicator
+            size="large"
+            color={
+              colors.primary
             }
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={
-              styles.content
+          />
+
+          <Text
+            style={
+              styles.loadingText
             }
           >
-            {/* HEADER */}
+            Loading booking...
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-            <View
+  if (
+    error ||
+    !booking
+  ) {
+    return (
+      <SafeAreaView
+        style={styles.container}
+      >
+        <View
+          style={
+            styles.errorContainer
+          }
+        >
+          <Text
+            style={
+              styles.errorTitle
+            }
+          >
+            Unable to load booking
+          </Text>
+
+          <Text
+            style={
+              styles.errorText
+            }
+          >
+            We couldn't load the
+            booking information.
+          </Text>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={
+              styles.retryButton
+            }
+            onPress={() =>
+              navigation.goBack()
+            }
+          >
+            <Text
               style={
-                styles.header
+                styles.retryText
               }
             >
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() =>
-                  navigation.goBack()
-                }
-                style={
-                  styles.backButton
-                }
-              >
-                <Text
-                  style={
-                    styles.backIcon
-                  }
-                >
-                  ‹
-                </Text>
-              </TouchableOpacity>
+              Go Back
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-              <Text
-                style={
-                  styles.headerTitle
-                }
-              >
-                Write a Review
-              </Text>
+  if (
+    submittedReview
+  ) {
+    return (
+      <SafeAreaView
+        style={styles.container}
+      >
+        <View
+          style={
+            styles.successContainer
+          }
+        >
+          <Text
+            style={
+              styles.successIcon
+            }
+          >
+            ✓
+          </Text>
 
-              <View
-                style={
-                  styles.headerSpacer
-                }
-              />
-            </View>
+          <Text
+            style={
+              styles.successTitle
+            }
+          >
+            Review Submitted
+          </Text>
 
-            {/* PROVIDER */}
+          <Text
+            style={
+              styles.successText
+            }
+          >
+            Thank you for sharing
+            your experience.
+          </Text>
 
-            <View
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={
+              styles.primaryButton
+            }
+            onPress={() =>
+              navigation.goBack()
+            }
+          >
+            <Text
               style={
-                styles.providerCard
+                styles.primaryButtonText
               }
             >
-              <View
-                style={
-                  styles.providerAvatar
-                }
-              >
-                <Text
-                  style={
-                    styles.providerAvatarText
-                  }
-                >
-                  {booking.provider.name
-                    .charAt(0)
-                    .toUpperCase()}
-                </Text>
-              </View>
+              Done
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
-              <View
-                style={
-                  styles.providerInfo
-                }
-              >
-                <Text
-                  style={
-                    styles.providerName
-                  }
-                >
-                  {
-                    booking.provider
-                      .name
-                  }
-                </Text>
+  return (
+    <SafeAreaView
+      style={styles.container}
+    >
+      <ScrollView
+        showsVerticalScrollIndicator={
+          false
+        }
+        contentContainerStyle={
+          styles.content
+        }
+      >
+        <View
+          style={styles.header}
+        >
+          <Text
+            style={styles.title}
+          >
+            Review Service
+          </Text>
 
-                <Text
-                  style={
-                    styles.serviceName
-                  }
-                >
-                  {
-                    booking.service
-                      .name
-                  }
-                </Text>
+          <Text
+            style={styles.subtitle}
+          >
+            Share your experience
+          </Text>
+        </View>
 
-                <Text
-                  style={
-                    styles.completedLabel
-                  }
-                >
-                  Booking completed
-                </Text>
-              </View>
-            </View>
+        <View
+          style={styles.bookingCard}
+        >
+          <Text
+            style={
+              styles.sectionTitle
+            }
+          >
+            Booking Information
+          </Text>
 
-            {/* RATING */}
+          <View
+            style={styles.infoRow}
+          >
+            <Text
+              style={
+                styles.infoLabel
+              }
+            >
+              Booking ID
+            </Text>
 
+            <Text
+              style={
+                styles.infoValue
+              }
+            >
+              #{booking.id}
+            </Text>
+          </View>
+
+          <View
+            style={styles.infoRow}
+          >
+            <Text
+              style={
+                styles.infoLabel
+              }
+            >
+              Provider ID
+            </Text>
+
+            <Text
+              style={
+                styles.infoValue
+              }
+            >
+              #{booking.provider_id}
+            </Text>
+          </View>
+
+          <View
+            style={styles.infoRow}
+          >
+            <Text
+              style={
+                styles.infoLabel
+              }
+            >
+              Service Category
+            </Text>
+
+            <Text
+              style={
+                styles.infoValue
+              }
+            >
+              #
+              {
+                booking.service_category_id
+              }
+            </Text>
+          </View>
+
+          <View
+            style={styles.infoRow}
+          >
+            <Text
+              style={
+                styles.infoLabel
+              }
+            >
+              Scheduled At
+            </Text>
+
+            <Text
+              style={
+                styles.infoValue
+              }
+            >
+              {bookingDate}
+            </Text>
+          </View>
+
+          <View
+            style={styles.infoRow}
+          >
+            <Text
+              style={
+                styles.infoLabel
+              }
+            >
+              Status
+            </Text>
+
+            <Text
+              style={
+                styles.infoValue
+              }
+            >
+              {booking.status}
+            </Text>
+          </View>
+        </View>
+
+        {!isCompleted ? (
+          <View
+            style={
+              styles.warningContainer
+            }
+          >
+            <Text
+              style={
+                styles.warningTitle
+              }
+            >
+              Review not available
+            </Text>
+
+            <Text
+              style={
+                styles.warningText
+              }
+            >
+              This booking must be
+              completed before you
+              can submit a review.
+            </Text>
+          </View>
+        ) : (
+          <>
             <View
               style={
-                styles.ratingSection
+                styles.ratingContainer
               }
             >
               <Text
@@ -722,164 +502,126 @@ const ReviewBookingScreen =
                   styles.sectionTitle
                 }
               >
-                How was your experience?
-              </Text>
-
-              <Text
-                style={
-                  styles.sectionSubtitle
-                }
-              >
-                Your feedback helps other
-                customers make better
-                decisions.
+                How was your service?
               </Text>
 
               <View
                 style={
-                  styles.starsRow
+                  styles.starsContainer
                 }
               >
-                {[
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                ].map(star => (
-                  <TouchableOpacity
-                    key={star}
-                    activeOpacity={0.7}
-                    onPress={() =>
-                      handleRating(
-                        star,
-                      )
-                    }
-                    style={
-                      styles.starButton
-                    }
-                  >
-                    <Text
-                      style={[
-                        styles.star,
-                        star <=
-                          rating &&
-                          styles.selectedStar,
-                      ]}
-                    >
-                      {star <=
-                      rating
-                        ? '★'
-                        : '☆'}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                {[1, 2, 3, 4, 5].map(
+                  star => {
+                    const selected =
+                      star <= rating;
+
+                    return (
+                      <TouchableOpacity
+                        key={
+                          star
+                        }
+                        activeOpacity={
+                          0.7
+                        }
+                        onPress={() =>
+                          setRating(
+                            star,
+                          )
+                        }
+                      >
+                        <Text
+                          style={[
+                            styles.star,
+                            selected &&
+                              styles.selectedStar,
+                          ]}
+                        >
+                          ★
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  },
+                )}
               </View>
 
               <Text
                 style={
-                  styles.ratingLabel
+                  styles.ratingText
                 }
               >
                 {rating === 0
                   ? 'Select a rating'
-                  : rating === 1
-                  ? 'Poor'
-                  : rating === 2
-                  ? 'Fair'
-                  : rating === 3
-                  ? 'Good'
-                  : rating === 4
-                  ? 'Very Good'
-                  : 'Excellent'}
+                  : `${rating} out of 5`}
               </Text>
             </View>
 
-            {/* COMMENT */}
-
             <View
               style={
-                styles.commentSection
-              }
-            >
-              <View
-                style={
-                  styles.commentHeader
-                }
-              >
-                <Text
-                  style={
-                    styles.sectionTitle
-                  }
-                >
-                  Tell us about your
-                  experience
-                </Text>
-
-                <Text
-                  style={
-                    styles.characterCount
-                  }
-                >
-                  {comment.length}/500
-                </Text>
-              </View>
-
-              <TextInput
-                value={comment}
-                onChangeText={text =>
-                  setComment(
-                    text.slice(
-                      0,
-                      500,
-                    ),
-                  )
-                }
-                multiline
-                textAlignVertical="top"
-                placeholder="What did you like about the service? Was the provider professional and reliable?"
-                placeholderTextColor={
-                  colors.textMuted
-                }
-                style={
-                  styles.commentInput
-                }
-              />
-            </View>
-
-            {/* SUBMIT */}
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={
-                handleSubmit
-              }
-              style={
-                styles.submitButton
+                styles.commentContainer
               }
             >
               <Text
                 style={
-                  styles.submitButtonText
+                  styles.sectionTitle
+                }
+              >
+                Your Feedback
+              </Text>
+
+              <TextInput
+                value={comment}
+                onChangeText={
+                  setComment
+                }
+                placeholder="Tell us about your experience..."
+                placeholderTextColor={
+                  colors.textSecondary
+                }
+                multiline
+                textAlignVertical="top"
+                maxLength={1000}
+                style={
+                  styles.commentInput
+                }
+              />
+
+              <Text
+                style={
+                  styles.characterCount
+                }
+              >
+                {comment.length}/1000
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              disabled={
+                rating === 0
+              }
+              onPress={
+                handleSubmit
+              }
+              style={[
+                styles.primaryButton,
+                rating === 0 &&
+                  styles.disabledButton,
+              ]}
+            >
+              <Text
+                style={
+                  styles.primaryButtonText
                 }
               >
                 Submit Review
               </Text>
             </TouchableOpacity>
-
-            <Text
-              style={
-                styles.footerText
-              }
-            >
-              You can submit one review
-              for each completed booking.
-            </Text>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    );
-  };
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
 
 const styles =
   StyleSheet.create({
@@ -889,375 +631,269 @@ const styles =
         colors.background,
     },
 
-    keyboardContainer: {
-      flex: 1,
-    },
-
     content: {
-      paddingHorizontal:
-        spacing.lg,
-      paddingBottom:
-        spacing.xxl,
+      padding: 20,
+      paddingBottom: 40,
     },
 
     header: {
-      height: 64,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent:
-        'space-between',
+      marginBottom: 24,
     },
 
-    backButton: {
-      width: 42,
-      height: 42,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
-    backIcon: {
-      fontSize: 38,
-      lineHeight: 40,
+    title: {
+      fontSize: 26,
+      fontWeight: '700',
       color: colors.text,
+      marginBottom: 6,
     },
 
-    headerTitle: {
-      ...typography.h3,
-      color: colors.text,
+    subtitle: {
+      fontSize: 14,
+      color: colors.textSecondary,
     },
 
-    headerSpacer: {
-      width: 42,
-    },
-
-    providerCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
+    bookingCard: {
       backgroundColor:
-        colors.surface,
+        colors.white,
+      borderRadius: 16,
+      padding: 18,
+      marginBottom: 18,
       borderWidth: 1,
       borderColor:
         colors.border,
-      borderRadius: 18,
-      padding: spacing.md,
-      marginTop: spacing.sm,
-    },
-
-    providerAvatar: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      backgroundColor:
-        colors.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
-    providerAvatarText: {
-      fontSize: 22,
-      fontWeight: '800',
-      color: colors.primary,
-    },
-
-    providerInfo: {
-      flex: 1,
-      marginLeft: spacing.md,
-    },
-
-    providerName: {
-      ...typography.bodyMedium,
-      color: colors.text,
-      fontWeight: '800',
-    },
-
-    serviceName: {
-      ...typography.bodySmall,
-      color: colors.textSecondary,
-      marginTop: 3,
-    },
-
-    completedLabel: {
-      ...typography.caption,
-      color: colors.primary,
-      fontWeight: '700',
-      marginTop: 5,
-    },
-
-    ratingSection: {
-      backgroundColor:
-        colors.surface,
-      borderRadius: 18,
-      padding: spacing.lg,
-      marginTop: spacing.lg,
-      alignItems: 'center',
     },
 
     sectionTitle: {
-      ...typography.bodyMedium,
+      fontSize: 17,
+      fontWeight: '700',
       color: colors.text,
-      fontWeight: '800',
+      marginBottom: 14,
     },
 
-    sectionSubtitle: {
-      ...typography.bodySmall,
+    infoRow: {
+      flexDirection: 'row',
+      justifyContent:
+        'space-between',
+      paddingVertical: 9,
+    },
+
+    infoLabel: {
+      fontSize: 14,
       color: colors.textSecondary,
-      textAlign: 'center',
-      lineHeight: 20,
-      marginTop: 5,
+      flex: 1,
     },
 
-    starsRow: {
+    infoValue: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.text,
+      flex: 1,
+      textAlign: 'right',
+    },
+
+    ratingContainer: {
+      backgroundColor:
+        colors.white,
+      borderRadius: 16,
+      padding: 18,
+      marginBottom: 18,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor:
+        colors.border,
+    },
+
+    starsContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: spacing.md,
-    },
-
-    starButton: {
-      paddingHorizontal: 5,
+      justifyContent:
+        'center',
+      marginVertical: 8,
     },
 
     star: {
-      fontSize: 42,
+      fontSize: 40,
       color: colors.border,
+      marginHorizontal: 4,
     },
 
     selectedStar: {
       color: colors.primary,
     },
 
-    ratingLabel: {
-      ...typography.bodySmall,
+    ratingText: {
+      fontSize: 14,
       color: colors.textSecondary,
-      fontWeight: '700',
-      marginTop: spacing.xs,
+      marginTop: 4,
     },
 
-    commentSection: {
+    commentContainer: {
       backgroundColor:
-        colors.surface,
-      borderRadius: 18,
-      padding: spacing.lg,
-      marginTop: spacing.md,
-    },
-
-    commentHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent:
-        'space-between',
-      marginBottom: spacing.sm,
-    },
-
-    characterCount: {
-      ...typography.caption,
-      color: colors.textMuted,
-    },
-
-    commentInput: {
-      minHeight: 150,
+        colors.white,
+      borderRadius: 16,
+      padding: 18,
+      marginBottom: 18,
       borderWidth: 1,
       borderColor:
         colors.border,
-      borderRadius: 14,
-      paddingHorizontal:
-        spacing.md,
-      paddingTop: spacing.md,
-      color: colors.text,
+    },
+
+    commentInput: {
+      minHeight: 140,
+      borderWidth: 1,
+      borderColor:
+        colors.border,
+      borderRadius: 12,
+      padding: 14,
       fontSize: 15,
-      lineHeight: 21,
+      color: colors.text,
       backgroundColor:
         colors.background,
     },
 
-    submitButton: {
-      height: 52,
-      borderRadius: 15,
-      backgroundColor:
-        colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: spacing.lg,
-    },
-
-    submitButtonText: {
-      ...typography.button,
-      color: colors.white,
-    },
-
-    footerText: {
-      ...typography.caption,
-      color: colors.textMuted,
-      textAlign: 'center',
-      lineHeight: 18,
-      marginTop: spacing.sm,
-    },
-
-    centerContainer: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal:
-        spacing.xxl,
-    },
-
-    errorIcon: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      backgroundColor:
-        '#FEE2E2',
-      color: '#B91C1C',
-      textAlign: 'center',
-      textAlignVertical: 'center',
-      fontSize: 30,
-      fontWeight: '800',
-      marginBottom: spacing.md,
-    },
-
-    errorTitle: {
-      ...typography.h3,
-      color: colors.text,
-      textAlign: 'center',
-    },
-
-    errorText: {
-      ...typography.bodySmall,
+    characterCount: {
+      alignSelf: 'flex-end',
+      marginTop: 6,
+      fontSize: 12,
       color: colors.textSecondary,
-      textAlign: 'center',
+    },
+
+    warningContainer: {
+      backgroundColor:
+        colors.white,
+      borderRadius: 16,
+      padding: 18,
+      borderWidth: 1,
+      borderColor:
+        colors.border,
+      marginBottom: 20,
+    },
+
+    warningTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: 6,
+    },
+
+    warningText: {
+      fontSize: 14,
       lineHeight: 21,
-      marginTop: spacing.xs,
+      color: colors.textSecondary,
     },
 
     primaryButton: {
-      minWidth: 150,
-      height: 48,
+      minHeight: 52,
       borderRadius: 14,
       backgroundColor:
         colors.primary,
       alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: spacing.lg,
-      paddingHorizontal:
-        spacing.lg,
+      justifyContent:
+        'center',
+      paddingHorizontal: 20,
+      marginTop: 4,
+    },
+
+    disabledButton: {
+      opacity: 0.5,
     },
 
     primaryButtonText: {
-      ...typography.button,
       color: colors.white,
+      fontSize: 16,
+      fontWeight: '700',
     },
 
-    lockContainer: {
-      width: 76,
-      height: 76,
-      borderRadius: 25,
-      backgroundColor:
-        colors.primaryLight,
+    loading: {
+      flex: 1,
       alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: spacing.md,
+      justifyContent:
+        'center',
+      padding: 20,
     },
 
-    lockIcon: {
-      fontSize: 32,
+    loadingText: {
+      marginTop: 12,
+      fontSize: 14,
+      color: colors.textSecondary,
+    },
+
+    errorContainer: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent:
+        'center',
+      padding: 24,
+    },
+
+    errorTitle: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: 8,
+    },
+
+    errorText: {
+      fontSize: 14,
+      lineHeight: 21,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      marginBottom: 20,
+    },
+
+    retryButton: {
+      minHeight: 48,
+      paddingHorizontal: 28,
+      borderRadius: 12,
+      backgroundColor:
+        colors.primary,
+      alignItems: 'center',
+      justifyContent:
+        'center',
+    },
+
+    retryText: {
+      color: colors.white,
+      fontSize: 15,
+      fontWeight: '700',
     },
 
     successContainer: {
       flex: 1,
       alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal:
-        spacing.xxl,
-    },
-
-    successIconContainer: {
-      width: 88,
-      height: 88,
-      borderRadius: 44,
-      backgroundColor:
-        colors.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: spacing.lg,
+      justifyContent:
+        'center',
+      padding: 24,
     },
 
     successIcon: {
-      fontSize: 46,
-      color: colors.primary,
-      fontWeight: '800',
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor:
+        colors.primary,
+      color: colors.white,
+      textAlign: 'center',
+      textAlignVertical: 'center',
+      fontSize: 42,
+      fontWeight: '700',
+      marginBottom: 20,
+      overflow: 'hidden',
     },
 
     successTitle: {
-      ...typography.h2,
+      fontSize: 24,
+      fontWeight: '700',
       color: colors.text,
-      textAlign: 'center',
+      marginBottom: 8,
     },
 
     successText: {
-      ...typography.bodySmall,
+      fontSize: 15,
       color: colors.textSecondary,
       textAlign: 'center',
-      lineHeight: 21,
-      marginTop: spacing.sm,
-    },
-
-    successRating: {
-      flexDirection: 'row',
-      marginTop: spacing.lg,
-    },
-
-    successStar: {
-      fontSize: 32,
-      color: colors.primary,
-      marginHorizontal: 2,
-    },
-
-    reviewCard: {
-      backgroundColor:
-        colors.surface,
-      borderRadius: 18,
-      padding: spacing.lg,
-      marginTop: spacing.lg,
-      alignItems: 'center',
-    },
-
-    reviewStar: {
-      fontSize: 40,
-      color: colors.primary,
-      marginHorizontal: 2,
-    },
-
-    reviewComment: {
-      ...typography.bodySmall,
-      color: colors.textSecondary,
-      lineHeight: 21,
-      textAlign: 'center',
-      marginTop: spacing.md,
-    },
-
-    responseCard: {
-      backgroundColor:
-        colors.surface,
-      borderRadius: 18,
-      padding: spacing.lg,
-      marginTop: spacing.md,
-      borderLeftWidth: 3,
-      borderLeftColor:
-        colors.primary,
-    },
-
-    responseTitle: {
-      ...typography.bodySmall,
-      color: colors.text,
-      fontWeight: '800',
-    },
-
-    responseText: {
-      ...typography.bodySmall,
-      color: colors.textSecondary,
-      lineHeight: 21,
-      marginTop: spacing.xs,
+      marginBottom: 24,
     },
   });
 
-export default ReviewBookingScreen;
+export default ReviewBooking;

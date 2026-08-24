@@ -1,4 +1,6 @@
 export const API_CONFIG = {
-  baseURL: 'http://YOUR_BACKEND_URL/api/v1',
+  baseURL:
+    'https://mounting-revenue-oak.ngrok-free.dev/api/v1',
+
   timeout: 15000,
 };

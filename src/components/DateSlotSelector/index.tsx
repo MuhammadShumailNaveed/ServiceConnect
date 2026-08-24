@@ -19,16 +19,24 @@ import {
 
 interface Props {
   selectedDate?: string;
+
   onSelect: (
     date: string,
   ) => void;
+
+  isDateAvailable?: (
+    date: string,
+  ) => boolean;
 }
 
 const DateSelector = ({
   selectedDate,
   onSelect,
+  isDateAvailable,
 }: Props) => {
+
   const dates = useMemo(() => {
+
     const result: {
       value: string;
       day: string;
@@ -39,11 +47,19 @@ const DateSelector = ({
     const today =
       new Date();
 
+    today.setHours(
+      0,
+      0,
+      0,
+      0,
+    );
+
     for (
       let i = 0;
       i < 14;
       i++
     ) {
+
       const date =
         new Date(today);
 
@@ -51,74 +67,121 @@ const DateSelector = ({
         today.getDate() + i,
       );
 
+
+      const year =
+        date.getFullYear();
+
+      const monthNumber =
+        String(
+          date.getMonth() + 1,
+        ).padStart(2, '0');
+
+      const dayNumber =
+        String(
+          date.getDate(),
+        ).padStart(2, '0');
+
       const value =
-        date
-          .toISOString()
-          .split('T')[0];
+        `${year}-${monthNumber}-${dayNumber}`;
 
       result.push({
         value,
+
         day:
           i === 0
             ? 'Today'
             : date.toLocaleDateString(
                 'en-US',
                 {
-                  weekday:
-                    'short',
+                  weekday: 'short',
                 },
               ),
 
         date:
-          date.getDate().toString(),
+          date
+            .getDate()
+            .toString(),
 
         month:
           date.toLocaleDateString(
             'en-US',
             {
-              month:
-                'short',
+              month: 'short',
             },
           ),
       });
     }
 
     return result;
+
   }, []);
 
   return (
     <View>
+
       <View
         style={
           styles.container
         }
       >
+
         {dates.map(item => {
+
           const selected =
             selectedDate ===
             item.value;
+
+          const available =
+            isDateAvailable
+              ? isDateAvailable(
+                  item.value,
+                )
+              : true;
 
           return (
             <TouchableOpacity
               key={
                 item.value
               }
+
+              activeOpacity={
+                available
+                  ? 0.8
+                  : 1
+              }
+
+              disabled={
+                !available
+              }
+
               onPress={() =>
                 onSelect(
                   item.value,
                 )
               }
+
               style={[
                 styles.dateCard,
+
                 selected &&
+                  available &&
                   styles.selectedCard,
+
+                !available &&
+                  styles.disabledCard,
               ]}
             >
+
               <Text
                 style={[
                   styles.day,
+
                   selected &&
+                    available &&
                     styles.selectedText,
+
+                  !available &&
+                    styles.disabledText,
                 ]}
               >
                 {item.day}
@@ -127,8 +190,13 @@ const DateSelector = ({
               <Text
                 style={[
                   styles.date,
+
                   selected &&
+                    available &&
                     styles.selectedText,
+
+                  !available &&
+                    styles.disabledText,
                 ]}
               >
                 {item.date}
@@ -137,70 +205,118 @@ const DateSelector = ({
               <Text
                 style={[
                   styles.month,
+
                   selected &&
+                    available &&
                     styles.selectedText,
+
+                  !available &&
+                    styles.disabledText,
                 ]}
               >
                 {item.month}
               </Text>
+
             </TouchableOpacity>
           );
+
         })}
+
       </View>
+
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
+const styles =
+  StyleSheet.create({
 
-  dateCard: {
-    width: 68,
-    minHeight: 86,
-    borderWidth: 1,
-    borderColor:
-      colors.border,
-    borderRadius: 14,
-    backgroundColor:
-      colors.surface,
-    alignItems: 'center',
-    justifyContent:
-      'center',
-  },
+    container: {
+      flexDirection:
+        'row',
 
-  selectedCard: {
-    backgroundColor:
-      colors.primary,
-    borderColor:
-      colors.primary,
-  },
+      gap:
+        spacing.sm,
+    },
 
-  day: {
-    fontSize: 12,
-    color:
-      colors.textSecondary,
-    fontWeight: '600',
-  },
+    dateCard: {
+      width: 68,
+      minHeight: 86,
 
-  date: {
-    fontSize: 24,
-    color: colors.text,
-    fontWeight: '800',
-    marginVertical: 3,
-  },
+      borderWidth: 1,
 
-  month: {
-    fontSize: 11,
-    color:
-      colors.textMuted,
-  },
+      borderColor:
+        colors.border,
 
-  selectedText: {
-    color: colors.white,
-  },
-});
+      borderRadius: 14,
+
+      backgroundColor:
+        colors.surface,
+
+      alignItems:
+        'center',
+
+      justifyContent:
+        'center',
+    },
+
+    selectedCard: {
+      backgroundColor:
+        colors.primary,
+
+      borderColor:
+        colors.primary,
+    },
+
+    disabledCard: {
+      backgroundColor:
+        colors.background,
+
+      borderColor:
+        colors.border,
+
+      opacity: 0.45,
+    },
+
+    day: {
+      fontSize: 12,
+
+      color:
+        colors.textSecondary,
+
+      fontWeight:
+        '600',
+    },
+
+    date: {
+      fontSize: 24,
+
+      color:
+        colors.text,
+
+      fontWeight:
+        '800',
+
+      marginVertical: 3,
+    },
+
+    month: {
+      fontSize: 11,
+
+      color:
+        colors.textMuted,
+    },
+
+    selectedText: {
+      color:
+        colors.white,
+    },
+
+    disabledText: {
+      color:
+        colors.textMuted,
+    },
+
+  });
 
 export default DateSelector;

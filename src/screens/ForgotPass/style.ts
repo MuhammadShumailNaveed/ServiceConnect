@@ -1,81 +1,126 @@
-import { StyleSheet } from "react-native";
-import { colors } from "../../themes/colors";
-import { spacing } from '../../themes/spacing';
-import { typography } from '../../themes/typography';
-export const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+import {
+  StyleSheet,
+} from 'react-native';
 
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: spacing.xxl,
-  },
+import {
+  colors,
+} from '../../themes/colors';
 
-  title: {
-    ...typography.h1,
-    color: colors.text,
-  },
+import {
+  spacing,
+} from '../../themes/spacing';
 
-  subtitle: {
-    ...typography.body,
-    color: colors.textSecondary,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xxl,
-  },
+import {
+  typography,
+} from '../../themes/typography';
 
-  label: {
-    ...typography.bodyMedium,
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
+export const styles =
+  StyleSheet.create({
 
-  input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    fontSize: 16,
-  },
+    container: {
+      flex: 1,
+      backgroundColor:
+        colors.background,
+    },
 
-  error: {
-    ...typography.bodySmall,
-    color: colors.error,
-    marginTop: spacing.md,
-  },
+    content: {
+      flex: 1,
+      justifyContent:
+        'center',
+      paddingHorizontal:
+        spacing.xxl,
+    },
 
-  success: {
-    ...typography.bodySmall,
-    color: colors.success,
-    marginTop: spacing.md,
-  },
+    title: {
+      ...typography.h1,
+      color:
+        colors.text,
+    },
 
-  button: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: spacing.xxl,
-  },
+    subtitle: {
+      ...typography.body,
+      color:
+        colors.textSecondary,
+      marginTop:
+        spacing.sm,
+      marginBottom:
+        spacing.xxl,
+      lineHeight: 28,
+    },
 
-  buttonText: {
-    ...typography.button,
-    color: colors.white,
-  },
+    label: {
+      ...typography.bodyMedium,
+      color:
+        colors.text,
+      marginBottom:
+        spacing.sm,
+    },
 
-  backButton: {
-    alignItems: 'center',
-    marginTop: spacing.xl,
-  },
+    input: {
+      height: 52,
+      borderWidth: 1,
+      borderColor:
+        colors.border,
+      borderRadius: 12,
+      paddingHorizontal:
+        spacing.lg,
+      backgroundColor:
+        colors.surface,
+      color:
+        colors.text,
+      fontSize: 16,
+    },
 
-  backText: {
-    ...typography.bodyMedium,
-    color: colors.primary,
-  },
-});
+    error: {
+      ...typography.bodySmall,
+      color:
+        colors.error,
+      marginTop:
+        spacing.md,
+    },
+
+    success: {
+      ...typography.bodySmall,
+      color:
+        colors.success,
+      marginTop:
+        spacing.md,
+    },
+
+    button: {
+      height: 52,
+      borderRadius: 12,
+      backgroundColor:
+        colors.primary,
+      justifyContent:
+        'center',
+      alignItems:
+        'center',
+      marginTop:
+        spacing.xxl,
+    },
+
+    buttonDisabled: {
+      opacity: 0.7,
+    },
+
+    buttonText: {
+      ...typography.button,
+      color:
+        colors.white,
+    },
+
+    backButton: {
+      alignItems:
+        'center',
+      marginTop:
+        spacing.xl,
+    },
+
+    backText: {
+      ...typography.bodyMedium,
+      color:
+        colors.primary,
+    },
+
+  });

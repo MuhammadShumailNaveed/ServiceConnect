@@ -31,14 +31,24 @@ import type {
 } from '@react-navigation/native';
 
 import {
-  useSearchProvidersQuery,
-} from '../../api/endpoints/providerApi';
+  graphqlProviderApi,
+} from '../../api/graphqlProviderApi';
 
-import {
+import type {
+  GraphQLProvider,
+} from '../../api/graphqlProviderApi';
+
+import type {
   RecommendedProvider,
 } from '../../types/home';
 
+import type {
+  ProviderFilters,
+} from '../../types/providers';
+
 import ProviderCard from '../../components/ProviderCard';
+
+import ProviderFilterSheet from '../../components/ProviderFilterSheet';
 
 import {
   styles,
@@ -71,7 +81,6 @@ type ProviderSearchRouteProp =
 type SortOption =
   | 'recommended'
   | 'rating'
-  | 'distance'
   | 'price_low'
   | 'price_high';
 
@@ -87,455 +96,1083 @@ const PAGE_SIZE = 20;
 // SCREEN
 // ======================================================
 
-const ProviderSearchScreen = () => {
+const ProviderSearchScreen =
+  () => {
 
-  // ====================================================
-  // NAVIGATION
-  // ====================================================
+    // ==================================================
+    // NAVIGATION
+    // ==================================================
 
-  const navigation =
-    useNavigation<NavigationProp>();
+    const navigation =
+      useNavigation<NavigationProp>();
 
-  const route =
-    useRoute<ProviderSearchRouteProp>();
-
-
-  // ====================================================
-  // ROUTE PARAMS
-  // ====================================================
-
-  const params =
-    route.params ?? {};
+    const route =
+      useRoute<ProviderSearchRouteProp>();
 
 
-  // ====================================================
-  // SEARCH
-  // ====================================================
+    // ==================================================
+    // ROUTE PARAMS
+    // ==================================================
 
-  const [
-    search,
-    setSearch,
-  ] = useState('');
-
-  const [
-    debouncedSearch,
-    setDebouncedSearch,
-  ] = useState('');
+    const params =
+      route.params ?? {};
 
 
-  // ====================================================
-  // PAGINATION
-  // ====================================================
+    // ==================================================
+    // SEARCH
+    // ==================================================
 
-  const [
-    page,
-    setPage,
-  ] = useState(1);
+    const [
+      search,
+      setSearch,
+    ] = useState('');
 
-
-  // ====================================================
-  // SORT
-  // ====================================================
-
-  const [
-    sort,
-    setSort,
-  ] = useState<SortOption>(
-    'recommended',
-  );
+    const [
+      debouncedSearch,
+      setDebouncedSearch,
+    ] = useState('');
 
 
-  // ====================================================
-  // REFRESH
-  // ====================================================
+    // ==================================================
+    // SORT
+    // ==================================================
 
-  const [
-    refreshing,
-    setRefreshing,
-  ] = useState(false);
-
-
-  // ====================================================
-  // PROVIDERS
-  // ====================================================
-
-  const [
-    allProviders,
-    setAllProviders,
-  ] = useState<
-    RecommendedProvider[]
-  >([]);
-
-
-  // ====================================================
-  // DEBOUNCE SEARCH
-  // ====================================================
-
-  useEffect(() => {
-    const timer =
-      setTimeout(() => {
-
-        setDebouncedSearch(
-          search.trim(),
-        );
-
-        setPage(1);
-
-        setAllProviders([]);
-
-      }, 400);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [search]);
-
-
-  // ====================================================
-  // RESET CATEGORY
-  // ====================================================
-
-  useEffect(() => {
-
-    setPage(1);
-
-    setAllProviders([]);
-
-  }, [params.categoryId]);
-
-
-  // ====================================================
-  // API
-  // ====================================================
-
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } =
-    useSearchProvidersQuery({
-      search:
-        debouncedSearch.length > 0
-          ? debouncedSearch
-          : undefined,
-
-      categoryId:
-        params.categoryId,
-
+    const [
       sort,
+      setSort,
+    ] = useState<SortOption>(
+      'recommended',
+    );
 
-      page,
 
-      limit: PAGE_SIZE,
-    });
+    // ==================================================
+    // REFRESH
+    // ==================================================
+
+    const [
+      refreshing,
+      setRefreshing,
+    ] = useState(false);
 
 
-  // ====================================================
-  // MERGE PAGINATION
-  // ====================================================
+    // ==================================================
+    // FILTER SHEET
+    // ==================================================
 
-  useEffect(() => {
+    const [
+      filterVisible,
+      setFilterVisible,
+    ] = useState(false);
 
-    if (!data?.data) {
-      return;
-    }
 
-    // First page replaces the list
-    if (page === 1) {
+    // ==================================================
+    // FILTERS
+    // ==================================================
 
-      setAllProviders(
-        data.data,
+    const [
+      filters,
+      setFilters,
+    ] = useState<ProviderFilters>(
+      {},
+    );
+
+
+    // ==================================================
+    // PROVIDERS
+    // ==================================================
+
+    const [
+      allProviders,
+      setAllProviders,
+    ] = useState<
+      RecommendedProvider[]
+    >([]);
+
+
+    // ==================================================
+    // LOADING
+    // ==================================================
+
+    const [
+      loading,
+      setLoading,
+    ] = useState(true);
+
+
+    // ==================================================
+    // ERROR
+    // ==================================================
+
+    const [
+      error,
+      setError,
+    ] = useState(false);
+
+
+    // ==================================================
+    // LOCAL PAGINATION
+    // ==================================================
+
+    const [
+      visibleCount,
+      setVisibleCount,
+    ] = useState(
+      PAGE_SIZE,
+    );
+
+
+    // ==================================================
+    // SEARCH DEBOUNCE
+    // ==================================================
+
+    useEffect(() => {
+
+      const timer =
+        setTimeout(() => {
+
+          setDebouncedSearch(
+            search.trim(),
+          );
+
+          setVisibleCount(
+            PAGE_SIZE,
+          );
+
+        }, 350);
+
+      return () => {
+        clearTimeout(timer);
+      };
+
+    }, [
+      search,
+    ]);
+
+
+    // ==================================================
+    // CATEGORY
+    // ==================================================
+
+    useEffect(() => {
+
+      setFilters(
+        previous => ({
+          ...previous,
+
+          categoryId:
+            params.categoryId,
+        }),
       );
 
-      return;
-    }
+      setVisibleCount(
+        PAGE_SIZE,
+      );
 
-    // Next pages append unique providers
-    setAllProviders(
-      previous => {
+    }, [
+      params.categoryId,
+    ]);
 
-        const existingIds =
-          new Set(
-            previous.map(
-              provider =>
-                provider.id,
-            ),
-          );
 
-        const newProviders =
-          data.data.filter(
-            provider =>
-              !existingIds.has(
+    // ==================================================
+    // MAP GRAPHQL PROVIDER
+    // ==================================================
+
+    const mapProvider =
+      useCallback(
+        (
+          provider:
+            GraphQLProvider,
+        ): RecommendedProvider => {
+
+          return {
+
+            id:
+              String(
                 provider.id,
               ),
-          );
 
-        return [
-          ...previous,
-          ...newProviders,
-        ];
-      },
-    );
+            name:
+              provider.businessName,
 
-  }, [
-    data,
-    page,
-  ]);
+            category:
+              'Service Provider',
 
+            rating:
+              provider.averageRating ??
+              0,
 
-  // ====================================================
-  // REFRESH
-  // ====================================================
+            reviewCount:
+              provider.totalReviews ??
+              0,
 
-  const handleRefresh =
-    useCallback(
-      async () => {
+            hourlyRate:
+              provider.hourlyRate ??
+              0,
 
-        try {
+            distance:
+              0,
 
-          setRefreshing(true);
+            image:
+              provider.profileImageUrl ??
+              '',
 
-          setPage(1);
+            verified:
+              provider.approvalStatus ===
+              'approved',
 
-          setAllProviders([]);
+          };
 
-          await refetch();
-
-        } finally {
-
-          setRefreshing(false);
-
-        }
-
-      },
-      [refetch],
-    );
+        },
+        [],
+      );
 
 
-  // ====================================================
-  // LOAD MORE
-  // ====================================================
+    // ==================================================
+    // LOAD PROVIDERS
+    // ==================================================
 
-  const handleLoadMore =
-    useCallback(
-      () => {
+    const loadProviders =
+      useCallback(
+        async () => {
+
+          try {
+
+            setError(false);
+
+            setLoading(true);
+
+            const response =
+              await graphqlProviderApi.getProviders(
+                params.categoryId,
+              );
+
+            const mappedProviders =
+              response.map(
+                provider =>
+                  mapProvider(
+                    provider,
+                  ),
+              );
+
+            setAllProviders(
+              mappedProviders,
+            );
+
+          } catch (err) {
+
+            console.error(
+              '[PROVIDER SEARCH] Failed to load providers:',
+              err,
+            );
+
+            setAllProviders(
+              [],
+            );
+
+            setError(true);
+
+          } finally {
+
+            setLoading(false);
+
+          }
+
+        },
+        [
+          mapProvider,
+          params.categoryId,
+        ],
+      );
+
+
+    // ==================================================
+    // INITIAL LOAD
+    // ==================================================
+
+    useEffect(() => {
+
+      loadProviders();
+
+    }, [
+      loadProviders,
+    ]);
+
+
+    // ==================================================
+    // FILTER + SEARCH + SORT
+    // ==================================================
+
+    const filteredProviders =
+      useMemo(() => {
+
+        let result =
+          [
+            ...allProviders,
+          ];
+
+
+        // ----------------------------------------------
+        // SEARCH
+        // ----------------------------------------------
+
+        const query =
+          debouncedSearch
+            .toLowerCase()
+            .trim();
 
         if (
-          isFetching ||
-          !data?.pagination
-            ?.hasNextPage
+          query.length > 0
         ) {
-          return;
+
+          result =
+            result.filter(
+              provider => {
+
+                return (
+                  provider.name
+                    .toLowerCase()
+                    .includes(query) ||
+
+                  provider.category
+                    .toLowerCase()
+                    .includes(query)
+                );
+
+              },
+            );
         }
 
-        setPage(
-          previous =>
-            previous + 1,
-        );
 
-      },
-      [
-        isFetching,
-        data?.pagination
-          ?.hasNextPage,
-      ],
-    );
+        // ----------------------------------------------
+        // MIN RATING
+        // ----------------------------------------------
 
+        if (
+          filters.minRating !==
+          undefined
+        ) {
 
-  // ====================================================
-  // SORT
-  // ====================================================
+          result =
+            result.filter(
+              provider =>
+                provider.rating >=
+                filters.minRating!,
+            );
 
-  const handleSortChange = (
-    value: SortOption,
-  ) => {
-
-    Keyboard.dismiss();
-
-    setSort(value);
-
-    setPage(1);
-
-    setAllProviders([]);
-
-  };
-
-
-  // ====================================================
-  // PROVIDER DETAILS
-  // ====================================================
-
-  const handleProviderPress = (
-    provider: RecommendedProvider,
-  ) => {
-
-    navigation.navigate(
-      'ProviderDetails',
-      {
-        providerId:
-          provider.id,
-      },
-    );
-
-  };
-
-
-  // ====================================================
-  // SORT LABEL
-  // ====================================================
-
-  const sortLabel =
-    useMemo(() => {
-
-      switch (sort) {
-
-        case 'rating':
-          return 'Top Rated';
-
-        case 'distance':
-          return 'Nearest';
-
-        case 'price_low':
-          return 'Lowest Price';
-
-        case 'price_high':
-          return 'Highest Price';
-
-        default:
-          return 'Recommended';
-
-      }
-
-    }, [sort]);
-
-
-  // ====================================================
-  // INITIAL LOADING
-  // ====================================================
-
-  if (isLoading) {
-
-    return (
-      <SafeAreaView
-        style={
-          styles.container
         }
-      >
 
-        <View
+
+        // ----------------------------------------------
+        // MIN PRICE
+        // ----------------------------------------------
+
+        if (
+          filters.minPrice !==
+          undefined
+        ) {
+
+          result =
+            result.filter(
+              provider =>
+                provider.hourlyRate >=
+                filters.minPrice!,
+            );
+
+        }
+
+
+        // ----------------------------------------------
+        // MAX PRICE
+        // ----------------------------------------------
+
+        if (
+          filters.maxPrice !==
+          undefined
+        ) {
+
+          result =
+            result.filter(
+              provider =>
+                provider.hourlyRate <=
+                filters.maxPrice!,
+            );
+
+        }
+
+
+        // ----------------------------------------------
+        // APPROVED PROVIDERS
+        // ----------------------------------------------
+
+        if (
+          filters.availableOnly
+        ) {
+
+          result =
+            result.filter(
+              provider =>
+                provider.verified,
+            );
+
+        }
+
+
+        // ----------------------------------------------
+        // SORT
+        // ----------------------------------------------
+
+        switch (
+          sort
+        ) {
+
+          case 'rating':
+
+            result.sort(
+              (
+                first,
+                second,
+              ) =>
+                second.rating -
+                first.rating,
+            );
+
+            break;
+
+
+          case 'price_low':
+
+            result.sort(
+              (
+                first,
+                second,
+              ) =>
+                first.hourlyRate -
+                second.hourlyRate,
+            );
+
+            break;
+
+
+          case 'price_high':
+
+            result.sort(
+              (
+                first,
+                second,
+              ) =>
+                second.hourlyRate -
+                first.hourlyRate,
+            );
+
+            break;
+
+
+          case 'recommended':
+
+          default:
+
+            result.sort(
+              (
+                first,
+                second,
+              ) => {
+
+                if (
+                  first.verified !==
+                  second.verified
+                ) {
+
+                  return second.verified
+                    ? 1
+                    : -1;
+
+                }
+
+                if (
+                  first.rating !==
+                  second.rating
+                ) {
+
+                  return (
+                    second.rating -
+                    first.rating
+                  );
+
+                }
+
+                return (
+                  second.reviewCount -
+                  first.reviewCount
+                );
+
+              },
+            );
+
+            break;
+
+        }
+
+
+        return result;
+
+      }, [
+        allProviders,
+        debouncedSearch,
+        filters,
+        sort,
+      ]);
+
+
+    // ==================================================
+    // DISPLAYED PROVIDERS
+    // ==================================================
+
+    const displayedProviders =
+      useMemo(
+        () =>
+          filteredProviders.slice(
+            0,
+            visibleCount,
+          ),
+        [
+          filteredProviders,
+          visibleCount,
+        ],
+      );
+
+
+    // ==================================================
+    // HAS MORE
+    // ==================================================
+
+    const hasMore =
+      visibleCount <
+      filteredProviders.length;
+
+
+    // ==================================================
+    // APPLY FILTERS
+    // ==================================================
+
+    const handleApplyFilters =
+      useCallback(
+        (
+          newFilters:
+            ProviderFilters,
+        ) => {
+
+          Keyboard.dismiss();
+
+          setFilters(
+            newFilters,
+          );
+
+          setVisibleCount(
+            PAGE_SIZE,
+          );
+
+        },
+        [],
+      );
+
+
+    // ==================================================
+    // RESET FILTERS
+    // ==================================================
+
+    const handleResetFilters =
+      useCallback(
+        () => {
+
+          setFilters({
+            categoryId:
+              params.categoryId,
+          });
+
+          setVisibleCount(
+            PAGE_SIZE,
+          );
+
+        },
+        [
+          params.categoryId,
+        ],
+      );
+
+
+    // ==================================================
+    // REFRESH
+    // ==================================================
+
+    const handleRefresh =
+      useCallback(
+        async () => {
+
+          try {
+
+            setRefreshing(
+              true,
+            );
+
+            setVisibleCount(
+              PAGE_SIZE,
+            );
+
+            await loadProviders();
+
+          } finally {
+
+            setRefreshing(
+              false,
+            );
+
+          }
+
+        },
+        [
+          loadProviders,
+        ],
+      );
+
+
+    // ==================================================
+    // LOAD MORE
+    // ==================================================
+
+    const handleLoadMore =
+      useCallback(
+        () => {
+
+          if (
+            !hasMore
+          ) {
+
+            return;
+
+          }
+
+          setVisibleCount(
+            previous =>
+              previous +
+              PAGE_SIZE,
+          );
+
+        },
+        [
+          hasMore,
+        ],
+      );
+
+
+    // ==================================================
+    // SORT
+    // ==================================================
+
+    const handleSortChange =
+      useCallback(
+        () => {
+
+          Keyboard.dismiss();
+
+          const options:
+            SortOption[] = [
+              'recommended',
+              'rating',
+              'price_low',
+              'price_high',
+            ];
+
+          const currentIndex =
+            options.indexOf(
+              sort,
+            );
+
+          const nextIndex =
+            (
+              currentIndex +
+              1
+            ) %
+            options.length;
+
+          setSort(
+            options[
+              nextIndex
+            ],
+          );
+
+          setVisibleCount(
+            PAGE_SIZE,
+          );
+
+        },
+        [
+          sort,
+        ],
+      );
+
+
+    // ==================================================
+    // PROVIDER DETAILS
+    // ==================================================
+
+    const handleProviderPress =
+      useCallback(
+        (
+          provider:
+            RecommendedProvider,
+        ) => {
+
+          navigation.navigate(
+            'ProviderDetails',
+            {
+              providerId:
+                provider.id,
+            },
+          );
+
+        },
+        [
+          navigation,
+        ],
+      );
+
+
+    // ==================================================
+    // CLEAR SEARCH
+    // ==================================================
+
+    const handleClearSearch =
+      useCallback(
+        () => {
+
+          setSearch('');
+
+          setDebouncedSearch('');
+
+          setVisibleCount(
+            PAGE_SIZE,
+          );
+
+        },
+        [],
+      );
+
+
+    // ==================================================
+    // ACTIVE FILTER COUNT
+    // ==================================================
+
+    const activeFilterCount =
+      useMemo(() => {
+
+        let count = 0;
+
+
+        if (
+          filters.city
+        ) {
+
+          count++;
+
+        }
+
+
+        if (
+          filters.minRating !==
+          undefined
+        ) {
+
+          count++;
+
+        }
+
+
+        if (
+          filters.minPrice !==
+          undefined
+        ) {
+
+          count++;
+
+        }
+
+
+        if (
+          filters.maxPrice !==
+          undefined
+        ) {
+
+          count++;
+
+        }
+
+
+        if (
+          filters.availabilityDate
+        ) {
+
+          count++;
+
+        }
+
+
+        if (
+          filters.availableOnly
+        ) {
+
+          count++;
+
+        }
+
+
+        return count;
+
+      }, [
+        filters,
+      ]);
+
+
+    // ==================================================
+    // SORT LABEL
+    // ==================================================
+
+    const sortLabel =
+      useMemo(() => {
+
+        switch (
+          sort
+        ) {
+
+          case 'rating':
+            return 'Top Rated';
+
+          case 'price_low':
+            return 'Lowest Price';
+
+          case 'price_high':
+            return 'Highest Price';
+
+          default:
+            return 'Recommended';
+
+        }
+
+      }, [
+        sort,
+      ]);
+
+
+    // ==================================================
+    // INITIAL LOADING
+    // ==================================================
+
+    if (
+      loading &&
+      allProviders.length === 0
+    ) {
+
+      return (
+        <SafeAreaView
           style={
-            styles.loadingContainer
+            styles.container
           }
         >
 
-          <ActivityIndicator
-            size="large"
-            color={
-              colors.primary
-            }
-          />
-
-          <Text
+          <View
             style={
-              styles.loadingText
+              styles.loadingContainer
             }
           >
-            Finding service providers...
-          </Text>
 
-        </View>
+            <ActivityIndicator
+              size="large"
+              color={
+                colors.primary
+              }
+            />
 
-      </SafeAreaView>
-    );
-  }
+            <Text
+              style={
+                styles.loadingText
+              }
+            >
+              Finding service providers...
+            </Text>
+
+          </View>
+
+        </SafeAreaView>
+      );
+
+    }
 
 
-  // ====================================================
-  // ERROR
-  // ====================================================
+  
+    if (
+      error &&
+      allProviders.length === 0
+    ) {
 
-  if (
-    isError &&
-    allProviders.length === 0
-  ) {
-
-    return (
-      <SafeAreaView
-        style={
-          styles.container
-        }
-      >
-
-        <View
+      return (
+        <SafeAreaView
           style={
-            styles.errorContainer
+            styles.container
           }
         >
 
-          <Text
+          <View
             style={
-              styles.errorIcon
-            }
-          >
-            ⚠️
-          </Text>
-
-          <Text
-            style={
-              styles.errorTitle
-            }
-          >
-            Unable to load providers
-          </Text>
-
-          <Text
-            style={
-              styles.errorMessage
-            }
-          >
-            Something went wrong while
-            finding service providers.
-          </Text>
-
-          <TouchableOpacity
-            style={
-              styles.retryButton
-            }
-            onPress={() =>
-              refetch()
+              styles.errorContainer
             }
           >
 
             <Text
               style={
-                styles.retryText
+                styles.errorIcon
               }
             >
-              Try Again
+              ⚠️
             </Text>
 
-          </TouchableOpacity>
+            <Text
+              style={
+                styles.errorTitle
+              }
+            >
+              Unable to load providers
+            </Text>
 
-        </View>
+            <Text
+              style={
+                styles.errorMessage
+              }
+            >
+              Something went wrong while
+              finding service providers.
+            </Text>
 
-      </SafeAreaView>
-    );
-  }
+            <TouchableOpacity
+              style={
+                styles.retryButton
+              }
+              onPress={
+                loadProviders
+              }
+            >
+
+              <Text
+                style={
+                  styles.retryText
+                }
+              >
+                Try Again
+              </Text>
+
+            </TouchableOpacity>
+
+          </View>
+
+        </SafeAreaView>
+      );
+
+    }
 
 
-  // ====================================================
-  // EMPTY
-  // ====================================================
 
-  const isEmpty =
-    !isLoading &&
-    !isFetching &&
-    allProviders.length === 0;
+    if (
+      !loading &&
+      filteredProviders.length === 0
+    ) {
 
+      return (
+        <SafeAreaView
+          style={
+            styles.container
+          }
+        >
 
-  if (isEmpty) {
+          <View
+            style={
+              styles.emptyContainer
+            }
+          >
+
+            <Text
+              style={
+                styles.emptyIcon
+              }
+            >
+              🔍
+            </Text>
+
+            <Text
+              style={
+                styles.emptyTitle
+              }
+            >
+              No providers found
+            </Text>
+
+            <Text
+              style={
+                styles.emptyMessage
+              }
+            >
+              Try changing your search or
+              filters to find more service
+              providers.
+            </Text>
+
+            <TouchableOpacity
+              style={
+                styles.clearButton
+              }
+              onPress={() => {
+
+                handleClearSearch();
+
+                handleResetFilters();
+
+              }}
+            >
+
+              <Text
+                style={
+                  styles.clearButtonText
+                }
+              >
+                Clear Search & Filters
+              </Text>
+
+            </TouchableOpacity>
+
+          </View>
+
+          <ProviderFilterSheet
+            visible={
+              filterVisible
+            }
+            filters={
+              filters
+            }
+            onApply={
+              handleApplyFilters
+            }
+            onClose={() =>
+              setFilterVisible(
+                false,
+              )
+            }
+            onReset={
+              handleResetFilters
+            }
+          />
+
+        </SafeAreaView>
+      );
+
+    }
+
 
     return (
       <SafeAreaView
@@ -544,337 +1181,410 @@ const ProviderSearchScreen = () => {
         }
       >
 
+
         <View
           style={
-            styles.emptyContainer
+            styles.header
           }
         >
 
           <Text
             style={
-              styles.emptyIcon
+              styles.title
+            }
+          >
+            {
+              params.categoryName ??
+              'Service Providers'
+            }
+          </Text>
+
+          <Text
+            style={
+              styles.subtitle
+            }
+          >
+            Find the right professional
+            for you
+          </Text>
+
+        </View>
+
+
+        <View
+          style={
+            styles.searchContainer
+          }
+        >
+
+          <Text
+            style={
+              styles.searchIcon
             }
           >
             🔍
           </Text>
 
-          <Text
-            style={
-              styles.emptyTitle
+          <TextInput
+            value={
+              search
             }
-          >
-            No providers found
-          </Text>
-
-          <Text
-            style={
-              styles.emptyMessage
+            onChangeText={
+              setSearch
             }
-          >
-            Try changing your search or
-            filters to find more service
-            providers.
-          </Text>
-
-          <TouchableOpacity
-            style={
-              styles.clearButton
+            placeholder="Search providers..."
+            placeholderTextColor={
+              colors.textMuted
             }
-            onPress={() => {
+            style={
+              styles.searchInput
+            }
+            returnKeyType="search"
+            autoCorrect={
+              false
+            }
+          />
 
-              setSearch('');
+          {search.length > 0 && (
 
-              setDebouncedSearch('');
-
-              setPage(1);
-
-              setAllProviders([]);
-
-            }}
-          >
-
-            <Text
-              style={
-                styles.clearButtonText
+            <TouchableOpacity
+              onPress={
+                handleClearSearch
               }
             >
-              Clear Search
-            </Text>
 
-          </TouchableOpacity>
+              <Text
+                style={
+                  styles.clearIcon
+                }
+              >
+                ✕
+              </Text>
+
+            </TouchableOpacity>
+
+          )}
 
         </View>
 
-      </SafeAreaView>
-    );
-  }
-
-
-  // ====================================================
-  // MAIN UI
-  // ====================================================
-
-  return (
-    <SafeAreaView
-      style={
-        styles.container
-      }
-    >
-
-      {/* HEADER */}
-
-      <View
-        style={
-          styles.header
-        }
-      >
-
-        <Text
-          style={
-            styles.title
-          }
-        >
-          {params.categoryName ??
-            'Service Providers'}
-        </Text>
-
-        <Text
-          style={
-            styles.subtitle
-          }
-        >
-          Find the right professional
-          for you
-        </Text>
-
-      </View>
-
-
-      {/* SEARCH */}
-
-      <View
-        style={
-          styles.searchContainer
-        }
-      >
-
-        <Text
-          style={
-            styles.searchIcon
-          }
-        >
-          🔍
-        </Text>
-
-        <TextInput
-          value={search}
-          onChangeText={
-            setSearch
-          }
-          placeholder="Search providers..."
-          placeholderTextColor={
-            colors.textMuted
-          }
-          style={
-            styles.searchInput
-          }
-          returnKeyType="search"
-          autoCorrect={false}
-        />
-
-        {search.length > 0 && (
-          <TouchableOpacity
-            onPress={() => {
-
-              setSearch('');
-
-              setDebouncedSearch('');
-
-              setPage(1);
-
-              setAllProviders([]);
-
-            }}
-          >
-
-            <Text
-              style={
-                styles.clearIcon
-              }
-            >
-              ✕
-            </Text>
-
-          </TouchableOpacity>
-        )}
-
-      </View>
-
-
-      {/* SORT */}
-
-      <View
-        style={
-          styles.filterRow
-        }
-      >
-
-        <TouchableOpacity
-          style={
-            styles.sortButton
-          }
-          onPress={() => {
-
-            const options:
-              SortOption[] = [
-                'recommended',
-                'rating',
-                'distance',
-                'price_low',
-                'price_high',
-              ];
-
-            const currentIndex =
-              options.indexOf(sort);
-
-            const nextIndex =
-              (currentIndex + 1) %
-              options.length;
-
-            handleSortChange(
-              options[nextIndex],
-            );
-
-          }}
-        >
-
-          <Text
-            style={
-              styles.sortIcon
-            }
-          >
-            ⇅
-          </Text>
-
-          <Text
-            style={
-              styles.sortText
-            }
-          >
-            {sortLabel}
-          </Text>
-
-        </TouchableOpacity>
 
 
         <View
           style={
-            styles.resultCount
+            styles.filterRow
           }
         >
 
-          <Text
+          <TouchableOpacity
             style={
-              styles.resultCountText
+              styles.sortButton
+            }
+            activeOpacity={
+              0.75
+            }
+            onPress={
+              handleSortChange
             }
           >
-            {data?.pagination?.total ??
-              allProviders.length}{' '}
-            providers
-          </Text>
+
+            <Text
+              style={
+                styles.sortIcon
+              }
+            >
+              ⇅
+            </Text>
+
+            <Text
+              style={
+                styles.sortText
+              }
+            >
+              {
+                sortLabel
+              }
+            </Text>
+
+          </TouchableOpacity>
+
+
+          <TouchableOpacity
+            activeOpacity={
+              0.75
+            }
+            onPress={() =>
+              setFilterVisible(
+                true,
+              )
+            }
+            style={{
+              minHeight:
+                40,
+
+              paddingHorizontal:
+                14,
+
+              borderRadius:
+                20,
+
+              backgroundColor:
+                activeFilterCount >
+                0
+                  ? colors.primary
+                  : '#FFFFFF',
+
+              borderWidth:
+                activeFilterCount >
+                0
+                  ? 0
+                  : 1,
+
+              borderColor:
+                colors.border,
+
+              justifyContent:
+                'center',
+
+              alignItems:
+                'center',
+            }}
+          >
+
+            <Text
+              style={{
+                color:
+                  activeFilterCount >
+                  0
+                    ? '#FFFFFF'
+                    : colors.text,
+
+                fontSize:
+                  13,
+
+                fontWeight:
+                  '700',
+              }}
+            >
+              Filters
+              {
+                activeFilterCount >
+                0
+                  ? ` (${activeFilterCount})`
+                  : ''
+              }
+            </Text>
+
+          </TouchableOpacity>
+
+
+          <View
+            style={
+              styles.resultCount
+            }
+          >
+
+            <Text
+              style={
+                styles.resultCountText
+              }
+            >
+              {
+                filteredProviders.length
+              }{' '}
+              providers
+            </Text>
+
+          </View>
 
         </View>
 
-      </View>
 
+        {activeFilterCount > 0 && (
 
-      {/* PROVIDERS */}
+          <View
+            style={{
+              paddingHorizontal:
+                16,
 
-      <FlatList
-        data={
-          allProviders
-        }
+              paddingBottom:
+                8,
 
-        keyExtractor={
-          item =>
-            item.id
-        }
+              flexDirection:
+                'row',
 
-        renderItem={({
-          item,
-        }) => (
-          <ProviderCard
-            provider={item}
-            onPress={
-              handleProviderPress
-            }
-          />
-        )}
+              justifyContent:
+                'space-between',
 
-        contentContainerStyle={
-          styles.listContent
-        }
+              alignItems:
+                'center',
+            }}
+          >
 
-        showsVerticalScrollIndicator={
-          false
-        }
+            <Text
+              style={{
+                color:
+                  colors.textSecondary,
 
-        keyboardShouldPersistTaps="handled"
+                fontSize:
+                  12,
 
-        refreshControl={
-          <RefreshControl
-            refreshing={
-              refreshing
-            }
-            onRefresh={
-              handleRefresh
-            }
-            tintColor={
-              colors.primary
-            }
-          />
-        }
+                flex: 1,
+              }}
+            >
+              {
+                activeFilterCount
+              }{' '}
+              filter
+              {
+                activeFilterCount ===
+                1
+                  ? ''
+                  : 's'
+              }{' '}
+              applied
+            </Text>
 
-        onEndReached={
-          handleLoadMore
-        }
-
-        onEndReachedThreshold={
-          0.5
-        }
-
-        ListFooterComponent={
-          isFetching &&
-          page > 1 ? (
-            <View
-              style={
-                styles.footerLoader
+            <TouchableOpacity
+              activeOpacity={
+                0.7
+              }
+              onPress={
+                handleResetFilters
               }
             >
 
-              <ActivityIndicator
-                size="small"
-                color={
-                  colors.primary
-                }
-              />
-
               <Text
-                style={
-                  styles.footerLoaderText
-                }
+                style={{
+                  color:
+                    colors.primary,
+
+                  fontSize:
+                    12,
+
+                  fontWeight:
+                    '700',
+                }}
               >
-                Loading more...
+                Clear filters
               </Text>
 
-            </View>
-          ) : null
-        }
-      />
+            </TouchableOpacity>
 
-    </SafeAreaView>
-  );
-};
+          </View>
+
+        )}
+
+
+
+        <FlatList
+          data={
+            displayedProviders
+          }
+
+          keyExtractor={
+            item =>
+              item.id
+          }
+
+          renderItem={({
+            item,
+          }) => (
+
+            <ProviderCard
+              provider={
+                item
+              }
+              onPress={
+                handleProviderPress
+              }
+            />
+
+          )}
+
+          contentContainerStyle={
+            styles.listContent
+          }
+
+          showsVerticalScrollIndicator={
+            false
+          }
+
+          keyboardShouldPersistTaps="handled"
+
+          refreshControl={
+            <RefreshControl
+              refreshing={
+                refreshing
+              }
+              onRefresh={
+                handleRefresh
+              }
+              tintColor={
+                colors.primary
+              }
+            />
+          }
+
+          onEndReached={
+            handleLoadMore
+          }
+
+          onEndReachedThreshold={
+            0.5
+          }
+
+          ListFooterComponent={
+            hasMore ? (
+
+              <View
+                style={
+                  styles.footerLoader
+                }
+              >
+
+                <Text
+                  style={
+                    styles.footerLoaderText
+                  }
+                >
+                  Scroll for more providers
+                </Text>
+
+              </View>
+
+            ) : null
+          }
+
+        />
+
+
+        {/* ========================================== */}
+        {/* FILTER SHEET */}
+        {/* ========================================== */}
+
+        <ProviderFilterSheet
+          visible={
+            filterVisible
+          }
+          filters={
+            filters
+          }
+          onApply={
+            handleApplyFilters
+          }
+          onClose={() =>
+            setFilterVisible(
+              false,
+            )
+          }
+          onReset={
+            handleResetFilters
+          }
+        />
+
+      </SafeAreaView>
+    );
+  };
 
 
 export default ProviderSearchScreen;

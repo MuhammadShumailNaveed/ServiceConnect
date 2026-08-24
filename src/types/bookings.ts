@@ -7,46 +7,75 @@ export type BookingStatus =
   | 'cancelled'
   | 'rejected';
 
+
 export interface BookingProvider {
   id: string;
+
   name: string;
+
   rating: number;
+
   reviewCount: number;
 }
 
+
 export interface BookingService {
+
+  /*
+   * Provider service record ID.
+   */
+
   id: string;
+
+  /*
+   * Required by:
+   *
+   * POST /api/v1/bookings
+   */
+
+  serviceCategoryId: string;
+
   name: string;
+
   description: string;
+
   price: number;
+
   priceUnit: string;
+
   durationMinutes: number;
 }
 
+
 export interface BookingLocation {
+  addressId: number;
   address: string;
   city: string;
 }
 
+
 export interface BookingStatusHistory {
   id: string;
+
   status: BookingStatus;
+
   label: string;
+
   description?: string;
+
   timestamp: string;
 }
+
 
 export interface BookingAttachment {
   id: string;
 
-  /*
-   * Supports both the old mock-data structure
-   * and future uploaded-file structures.
-   */
   name?: string;
+
   fileName?: string;
 
   url?: string;
+
   uri?: string;
 
   type?: string;
@@ -54,19 +83,28 @@ export interface BookingAttachment {
   fileSize?: number;
 }
 
+
 export interface BookingMessage {
   id: string;
+
   senderName: string;
+
   message: string;
+
   timestamp: string;
+
   isRead: boolean;
 }
 
+
 export interface BookingTimeSlot {
   id: string;
+
   time: string;
+
   available: boolean;
 }
+
 
 export interface BookingDetails {
   id: string;
@@ -96,7 +134,9 @@ export interface BookingDetails {
   createdAt: string;
 }
 
+
 export interface BookingState {
+
   providerId: string;
 
   providerName?: string;
@@ -118,6 +158,8 @@ export interface BookingState {
   total: number;
 
   bookingId?: string;
+
+  bookingStatus?: BookingStatus;
 
   problemDescription: string;
 

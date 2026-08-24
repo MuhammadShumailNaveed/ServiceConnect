@@ -25,15 +25,22 @@ import {
   sessionService,
 } from '../services/sessionService';
 
-/*
- * Keep compatibility with screens that still import
- * RootStackParamList from RootNavigator.
- */
+
+// ======================================================
+// COMPATIBILITY TYPE EXPORT
+// ======================================================
+
 export type {
   RootStackParamList,
 } from './types';
 
+
+// ======================================================
+// ROOT NAVIGATOR
+// ======================================================
+
 const RootNavigator = () => {
+
   const dispatch =
     useAppDispatch();
 
@@ -45,53 +52,87 @@ const RootNavigator = () => {
       state => state.auth,
     );
 
+
+  // ====================================================
+  // RESTORE SESSION
+  // ====================================================
+
   useEffect(() => {
+
     const initialize =
       async () => {
+
         try {
+
           const session =
-            await sessionService.restoreSession();
+            await sessionService
+              .restoreSession();
 
           if (session) {
+
             dispatch(
               setCredentials({
                 user:
                   session.user,
+
                 accessToken:
                   session.accessToken,
               }),
             );
+
           }
+
         } catch (error) {
+
           console.error(
             'Session restore failed:',
             error,
           );
+
         } finally {
+
           dispatch(
             setInitializing(false),
           );
+
         }
       };
 
+
     initialize();
+
   }, [dispatch]);
 
+
+  // ====================================================
+  // SPLASH
+  // ====================================================
+
   if (isInitializing) {
+
     return (
       <SplashScreen />
     );
+
   }
+
+
+  // ====================================================
+  // ROOT NAVIGATION
+  // ====================================================
 
   return (
     <NavigationContainer>
+
       {isAuthenticated ? (
         <AppNavigator />
       ) : (
         <AuthNavigator />
       )}
+
     </NavigationContainer>
   );
 };
+
 
 export default RootNavigator;

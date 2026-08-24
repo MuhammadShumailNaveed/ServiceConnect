@@ -1,8 +1,4 @@
-import React, {
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {
   KeyboardAvoidingView,
@@ -33,9 +29,9 @@ import type {
   RootStackParamList,
 } from '../../navigation/RootNavigator';
 
-import {
-  mockBookings,
-} from '../../mocks/booking.mock';
+import { apiClient } from '../../api/client';
+import { useGetBookingQuery } from '../../api/endpoints/bookingApi';
+import { useGetProviderByIdQuery } from '../../api/endpoints/providerApi';
 
 import {
   colors,
@@ -85,38 +81,61 @@ const MessagesScreen =
     const scrollViewRef =
       useRef<ScrollView>(null);
 
-    const booking =
-      useMemo(
-        () =>
-          mockBookings.find(
-            item =>
-              item.id ===
-              bookingId,
-          ),
-        [bookingId],
+    const { data: apiBooking, isLoading: bookingLoading } =
+      useGetBookingQuery(bookingId);
+
+    const { data: providerData } =
+      useGetProviderByIdQuery(
+        apiBooking?.provider_id ? String(apiBooking.provider_id) : '',
+        { skip: !apiBooking?.provider_id },
       );
+
+    const booking: any = apiBooking
+      ? {
+          ...apiBooking,
+          provider: {
+            name: providerData?.name ?? `Provider #${apiBooking.provider_id}`,
+          },
+          service: {
+            name: `Service #${apiBooking.service_category_id}`,
+          },
+          date: apiBooking.scheduled_at
+            ? new Date(apiBooking.scheduled_at).toLocaleDateString()
+            : 'Not scheduled',
+          time: apiBooking.scheduled_at
+            ? new Date(apiBooking.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : 'Not scheduled',
+        }
+      : undefined;
 
     const [messageText, setMessageText] =
       useState('');
 
     const [messages, setMessages] =
-      useState<LocalMessage[]>(
-        () =>
-          booking?.messages.map(
-            message => ({
-              id: message.id,
-              senderName:
-                message.senderName,
-              message:
-                message.message,
-              timestamp:
-                message.timestamp,
-              isRead:
-                message.isRead,
-              isMine: false,
-            }),
-          ) ?? [],
-      );
+      useState<LocalMessage[]>([]);
+
+    useEffect(() => {
+      let mounted = true;
+      apiClient.get(`/bookings/${bookingId}/messages`)
+        .then(response => {
+          if (!mounted) return;
+          const raw = Array.isArray(response?.data?.messages)
+            ? response.data.messages
+            : Array.isArray(response?.data)
+              ? response.data
+              : [];
+          setMessages(raw.map((message: any) => ({
+            id: String(message?.id ?? Date.now()),
+            senderName: message?.sender?.name ?? message?.sender_name ?? 'User',
+            message: message?.content ?? message?.message ?? '',
+            timestamp: message?.created_at ?? message?.createdAt ?? '',
+            isRead: Boolean(message?.is_read ?? message?.isRead ?? false),
+            isMine: Boolean(message?.is_mine ?? message?.isMine ?? false),
+          })));
+        })
+        .catch(() => { if (mounted) setMessages([]); });
+      return () => { mounted = false; };
+    }, [bookingId]);
 
     if (!booking) {
       return (
@@ -216,28 +235,22 @@ const MessagesScreen =
           return;
         }
 
-        const newMessage: LocalMessage =
-          {
-            id:
-              `local-${Date.now()}`,
-            senderName:
-              'You',
-            message:
-              trimmed,
-            timestamp:
-              'Just now',
+        apiClient.post(
+          `/bookings/${bookingId}/messages`,
+          { message: { content: trimmed } },
+        ).then(response => {
+          const sent = response?.data?.message ?? response?.data;
+          setMessages(previous => [...previous, {
+            id: String(sent?.id ?? `local-${Date.now()}`),
+            senderName: 'You',
+            message: sent?.content ?? trimmed,
+            timestamp: sent?.created_at ?? sent?.createdAt ?? 'Just now',
             isRead: true,
             isMine: true,
-          };
-
-        setMessages(
-          previous => [
-            ...previous,
-            newMessage,
-          ],
-        );
-
-        setMessageText('');
+          }]);
+          setMessageText('');
+          requestAnimationFrame(() => scrollViewRef.current?.scrollToEnd({ animated: true }));
+        }).catch(() => {});
 
         requestAnimationFrame(
           () => {

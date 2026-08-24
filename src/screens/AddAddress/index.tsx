@@ -1,4 +1,5 @@
 import React, {
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -82,9 +83,15 @@ const AddAddressScreen =
       useSelector(
         (
           state: RootState,
-        ) => state.addresses,
+        ) =>
+          state.addresses,
       );
 
+    /**
+     * ==================================================
+     * EXISTING ADDRESS
+     * ==================================================
+     */
     const existingAddress =
       useMemo(
         () =>
@@ -107,6 +114,11 @@ const AddAddressScreen =
         existingAddress,
       );
 
+    /**
+     * ==================================================
+     * FORM STATE
+     * ==================================================
+     */
     const [
       type,
       setType,
@@ -119,45 +131,94 @@ const AddAddressScreen =
     const [
       addressLine,
       setAddressLine,
-    ] = useState(
-      existingAddress
-        ?.addressLine ?? '',
-    );
+    ] =
+      useState(
+        existingAddress
+          ?.addressLine ?? '',
+      );
 
     const [
       city,
       setCity,
-    ] = useState(
-      existingAddress
-        ?.city ?? '',
-    );
+    ] =
+      useState(
+        existingAddress
+          ?.city ?? '',
+      );
 
     const [
       postalCode,
       setPostalCode,
-    ] = useState(
-      existingAddress
-        ?.postalCode ?? '',
-    );
+    ] =
+      useState(
+        existingAddress
+          ?.postalCode ?? '',
+      );
 
     const [
       isDefault,
       setIsDefault,
-    ] = useState(
-      existingAddress
-        ?.isDefault ?? false,
-    );
+    ] =
+      useState(
+        existingAddress
+          ?.isDefault ?? false,
+      );
 
     const [
       submitting,
       setSubmitting,
-    ] = useState(false);
+    ] =
+      useState(false);
 
     const [
       error,
       setError,
-    ] = useState('');
+    ] =
+      useState('');
 
+    /**
+     * ==================================================
+     * KEEP FORM IN SYNC WHEN EDITING
+     * ==================================================
+     */
+    useEffect(
+      () => {
+        if (!existingAddress) {
+          return;
+        }
+
+        setType(
+          existingAddress.type,
+        );
+
+        setAddressLine(
+          existingAddress.addressLine ??
+            '',
+        );
+
+        setCity(
+          existingAddress.city ??
+            '',
+        );
+
+        setPostalCode(
+          existingAddress.postalCode ??
+            '',
+        );
+
+        setIsDefault(
+          existingAddress.isDefault ??
+            false,
+        );
+      },
+      [existingAddress],
+    );
+
+    /**
+     * ==================================================
+     * ADDRESS LABEL
+     * ==================================================
+     */
     const label =
       type === 'home'
         ? 'Home'
@@ -165,6 +226,11 @@ const AddAddressScreen =
         ? 'Work'
         : 'Other';
 
+    /**
+     * ==================================================
+     * VALIDATION
+     * ==================================================
+     */
     const validate =
       () => {
         if (
@@ -173,22 +239,32 @@ const AddAddressScreen =
           return 'Please enter your address.';
         }
 
-        if (!city.trim()) {
+        if (
+          !city.trim()
+        ) {
           return 'Please enter your city.';
         }
 
         return '';
       };
 
+    /**
+     * ==================================================
+     * SAVE
+     * ==================================================
+     */
     const handleSave =
       async () => {
         const validationError =
           validate();
 
-        if (validationError) {
+        if (
+          validationError
+        ) {
           setError(
             validationError,
           );
+
           return;
         }
 
@@ -196,11 +272,52 @@ const AddAddressScreen =
         setSubmitting(true);
 
         try {
-          const payload = {
+          /**
+           * ==================================================
+           * IMPORTANT ADDRESS ID LOGIC
+           * ==================================================
+           *
+           * If editing an existing address, preserve its
+           * existing ID.
+           *
+           * If the existing address has a Rails ID stored
+           * separately as railsId / railsAddressId /
+           * addressId, preserve that as well.
+           *
+           * For a NEW local address, we create a local ID.
+           *
+           * NOTE:
+           * This local ID is NOT a Rails ID.
+           *
+           * A new address must be POSTed to Rails and the
+           * returned Rails ID must then be stored before
+           * this address can be used for a booking.
+           */
+          const existingAny =
+            existingAddress as any;
+
+          const railsId =
+            existingAny
+              ?.railsId ??
+            existingAny
+              ?.railsAddressId ??
+            existingAny
+              ?.addressId ??
+            (
+              typeof existingAny?.id ===
+              'number'
+                ? existingAny.id
+                : undefined
+            );
+
+          const localId =
+            existingAddress
+              ?.id ??
+            `address_${Date.now()}`;
+
+          const payload: any = {
             id:
-              existingAddress
-                ?.id ??
-              `address_${Date.now()}`,
+              localId,
 
             type,
 
@@ -225,9 +342,36 @@ const AddAddressScreen =
                 ?.longitude,
 
             isDefault,
+
+            /**
+             * Preserve Rails ID if one exists.
+             */
+            ...(railsId !==
+            undefined
+              ? {
+                  railsId:
+                    Number(
+                      railsId,
+                    ),
+                }
+              : {}),
           };
 
-          if (isEditing) {
+          /**
+           * Debug the saved address.
+           */
+          console.log(
+            '[ADDRESS] Saving address:',
+            JSON.stringify(
+              payload,
+              null,
+              2,
+            ),
+          );
+
+          if (
+            isEditing
+          ) {
             dispatch(
               updateAddress(
                 payload,
@@ -249,7 +393,9 @@ const AddAddressScreen =
 
     return (
       <SafeAreaView
-        style={styles.container}
+        style={
+          styles.container
+        }
       >
         <KeyboardAvoidingView
           style={
@@ -330,67 +476,67 @@ const AddAddressScreen =
                     label: 'Home',
                     icon: '🏠',
                   },
-
                   {
                     type: 'work',
                     label: 'Work',
                     icon: '💼',
                   },
-
                   {
                     type: 'other',
                     label: 'Other',
                     icon: '📍',
                   },
                 ] as const
-              ).map(item => {
-                const selected =
-                  type ===
-                  item.type;
+              ).map(
+                item => {
+                  const selected =
+                    type ===
+                    item.type;
 
-                return (
-                  <TouchableOpacity
-                    key={
-                      item.type
-                    }
-                    activeOpacity={
-                      0.8
-                    }
-                    onPress={() =>
-                      setType(
-                        item.type,
-                      )
-                    }
-                    style={[
-                      styles.typeButton,
-                      selected &&
-                        styles.selectedTypeButton,
-                    ]}
-                  >
-                    <Text
-                      style={
-                        styles.typeIcon
+                  return (
+                    <TouchableOpacity
+                      key={
+                        item.type
                       }
-                    >
-                      {
-                        item.icon
+                      activeOpacity={
+                        0.8
                       }
-                    </Text>
-
-                    <Text
+                      onPress={() =>
+                        setType(
+                          item.type,
+                        )
+                      }
                       style={[
-                        styles.typeText,
+                        styles.typeButton,
                         selected &&
-                          styles.selectedTypeText,
+                          styles.selectedTypeButton,
                       ]}
                     >
-                      {
-                        item.label
-                      }
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                      <Text
+                        style={
+                          styles.typeIcon
+                        }
+                      >
+                        {
+                          item.icon
+                        }
+                      </Text>
+
+                      <Text
+                        style={[
+                          styles.typeText,
+                          selected &&
+                            styles.selectedTypeText,
+                        ]}
+                      >
+                        {
+                          item.label
+                        }
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                },
+              )}
             </View>
 
             <Text
@@ -451,7 +597,9 @@ const AddAddressScreen =
               </Text>
 
               <TextInput
-                value={city}
+                value={
+                  city
+                }
                 onChangeText={
                   text => {
                     setCity(text);
@@ -599,15 +747,18 @@ const styles =
 
     header: {
       height: 58,
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection:
+        'row',
+      alignItems:
+        'center',
       justifyContent:
         'space-between',
       paddingHorizontal:
         spacing.md,
       backgroundColor:
         colors.surface,
-      borderBottomWidth: 1,
+      borderBottomWidth:
+        1,
       borderBottomColor:
         colors.border,
     },
@@ -615,20 +766,25 @@ const styles =
     backButton: {
       width: 40,
       height: 40,
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems:
+        'center',
+      justifyContent:
+        'center',
     },
 
     backIcon: {
       fontSize: 38,
-      color: colors.text,
+      color:
+        colors.text,
       lineHeight: 40,
     },
 
     headerTitle: {
       ...typography.bodyMedium,
-      color: colors.text,
-      fontWeight: '800',
+      color:
+        colors.text,
+      fontWeight:
+        '800',
     },
 
     placeholder: {
@@ -636,22 +792,27 @@ const styles =
     },
 
     content: {
-      padding: spacing.lg,
+      padding:
+        spacing.lg,
       paddingBottom:
         spacing.xl * 2,
     },
 
     sectionTitle: {
       ...typography.bodyMedium,
-      color: colors.text,
-      fontWeight: '800',
+      color:
+        colors.text,
+      fontWeight:
+        '800',
       marginBottom:
         spacing.md,
-      marginTop: spacing.sm,
+      marginTop:
+        spacing.sm,
     },
 
     typeRow: {
-      flexDirection: 'row',
+      flexDirection:
+        'row',
       gap: spacing.sm,
       marginBottom:
         spacing.lg,
@@ -664,8 +825,10 @@ const styles =
       borderColor:
         colors.border,
       borderRadius: 14,
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems:
+        'center',
+      justifyContent:
+        'center',
       backgroundColor:
         colors.surface,
     },
@@ -686,11 +849,13 @@ const styles =
       ...typography.caption,
       color:
         colors.textSecondary,
-      fontWeight: '700',
+      fontWeight:
+        '700',
     },
 
     selectedTypeText: {
-      color: colors.primary,
+      color:
+        colors.primary,
     },
 
     inputGroup: {
@@ -700,8 +865,10 @@ const styles =
 
     inputLabel: {
       ...typography.bodySmall,
-      color: colors.text,
-      fontWeight: '700',
+      color:
+        colors.text,
+      fontWeight:
+        '700',
       marginBottom:
         spacing.xs,
     },
@@ -716,20 +883,24 @@ const styles =
         spacing.md,
       paddingVertical:
         spacing.sm,
-      color: colors.text,
+      color:
+        colors.text,
       backgroundColor:
         colors.surface,
       ...typography.bodySmall,
     },
 
     defaultRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection:
+        'row',
+      alignItems:
+        'center',
       justifyContent:
         'space-between',
       paddingVertical:
         spacing.md,
-      marginTop: spacing.sm,
+      marginTop:
+        spacing.sm,
     },
 
     defaultContent: {
@@ -740,8 +911,10 @@ const styles =
 
     defaultTitle: {
       ...typography.bodySmall,
-      color: colors.text,
-      fontWeight: '800',
+      color:
+        colors.text,
+      fontWeight:
+        '800',
     },
 
     defaultDescription: {
@@ -754,8 +927,10 @@ const styles =
 
     error: {
       ...typography.bodySmall,
-      color: '#C62828',
-      marginTop: spacing.sm,
+      color:
+        '#C62828',
+      marginTop:
+        spacing.sm,
     },
 
     saveButton: {
@@ -763,9 +938,12 @@ const styles =
       borderRadius: 14,
       backgroundColor:
         colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: spacing.lg,
+      alignItems:
+        'center',
+      justifyContent:
+        'center',
+      marginTop:
+        spacing.lg,
     },
 
     disabledButton: {
@@ -774,7 +952,8 @@ const styles =
 
     saveText: {
       ...typography.button,
-      color: colors.white,
+      color:
+        colors.white,
     },
   });
 

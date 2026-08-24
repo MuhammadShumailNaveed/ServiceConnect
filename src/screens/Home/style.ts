@@ -1,355 +1,724 @@
-import { colors } from "../../themes/colors";
-import { StyleSheet } from "react-native";
-import { spacing } from '../../themes/spacing';
-import { typography } from '../../themes/typography';
-export const styles = StyleSheet.create({
-  notificationWrapper: {
-  position: 'relative',
-  width: 42,
-  height: 42,
-},
-headerActions: {
-  alignItems: 'flex-end',
-  justifyContent: 'center',
-  gap: spacing.xs,
-},
-notificationButton: {
-  width: 42,
-  height: 42,
-  borderRadius: 21,
-  backgroundColor: colors.surface,
-  borderWidth: 1,
-  borderColor: colors.border,
-  alignItems: 'center',
-  justifyContent: 'center',
-},
+import {
+  StyleSheet,
+} from 'react-native';
 
-bell: {
-  fontSize: 20,
-},
+import {
+  colors,
+} from '../../themes/colors';
 
-notificationBadge: {
-  position: 'absolute',
-  top: -5,
-  right: -5,
-  minWidth: 19,
-  height: 19,
-  paddingHorizontal: 4,
-  borderRadius: 10,
-  backgroundColor: colors.primary,
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderWidth: 2,
-  borderColor: colors.background,
-},
+export const styles =
+  StyleSheet.create({
 
-notificationBadgeText: {
-  color: colors.white,
-  fontSize: 10,
-  fontWeight: '800',
-  textAlign: 'center',
-},
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+    // ==================================================
+    // CONTAINER
+    // ==================================================
 
-  content: {
-    padding: spacing.lg,
-    paddingBottom: spacing.huge,
-  },
+    container: {
+      flex: 1,
 
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.xxl,
-  },
+      backgroundColor:
+        colors.background,
+    },
 
-  loadingText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    marginTop: spacing.lg,
-  },
+    content: {
+      paddingHorizontal: 20,
 
-  header: {
-    marginBottom: spacing.xl,
-  },
+      paddingTop: 10,
 
-  greeting: {
-    ...typography.body,
-    color: colors.textSecondary,
-  },
+      paddingBottom: 110,
+    },
 
-  username: {
-    ...typography.h2,
-    color: colors.text,
-    marginTop: spacing.xs,
-  },
+    center: {
+      flex: 1,
 
-  locationButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
+      alignItems: 'center',
 
-  locationIcon: {
-    fontSize: 16,
-  },
+      justifyContent:
+        'center',
 
-  locationText: {
-    ...typography.bodySmall,
-    color: colors.primary,
-    marginLeft: spacing.xs,
-  },
+      padding: 24,
+    },
 
-  searchContainer: {
-    height: 54,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.xxl,
-  },
 
-  searchIcon: {
-    fontSize: 18,
-  },
+    // ==================================================
+    // HEADER
+    // ==================================================
 
-  searchPlaceholder: {
-    ...typography.body,
-    color: colors.textMuted,
-    marginLeft: spacing.md,
-  },
+    header: {
+      minHeight: 82,
 
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    marginTop: spacing.lg,
-  },
+      flexDirection: 'row',
 
-  sectionTitle: {
-    ...typography.h3,
-    color: colors.text,
-  },
+      alignItems: 'flex-start',
 
-  seeAll: {
-    ...typography.bodySmall,
-    color: colors.primary,
-    fontWeight: '600',
-  },
+      justifyContent:
+        'space-between',
 
-  horizontalContent: {
-    paddingBottom: spacing.sm,
-  },
+      paddingTop: 8,
 
-  categoryCard: {
-    width: 82,
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
+      marginBottom: 10,
+    },
 
-  categoryIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+    headerText: {
+      flex: 1,
 
-  categoryEmoji: {
-    fontSize: 26,
-  },
+      paddingRight: 12,
+    },
 
-  categoryName: {
-    ...typography.caption,
-    color: colors.text,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-  },
+    greeting: {
+      fontSize: 17,
 
-  providerCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+      lineHeight: 24,
 
-  providerAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.primaryLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+      color:
+        colors.textSecondary,
 
-  avatarText: {
-    ...typography.h3,
-    color: colors.primary,
-  },
+      marginBottom: 4,
 
-  providerInfo: {
-    flex: 1,
-    marginLeft: spacing.md,
-  },
+      fontWeight: '500',
+    },
 
-  providerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+    username: {
+      fontSize: 27,
 
-  providerName: {
-    ...typography.bodyMedium,
-    color: colors.text,
-  },
+      lineHeight: 34,
 
-  verified: {
-    marginLeft: spacing.xs,
-    color: colors.success,
-    fontWeight: '700',
-  },
+      fontWeight: '800',
 
-  providerCategory: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
+      color:
+        colors.text,
+    },
 
-  providerMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.xs,
-  },
 
-  rating: {
-    ...typography.caption,
-    color: colors.warning,
-    fontWeight: '600',
-  },
+    // ==================================================
+    // NOTIFICATION
+    // ==================================================
 
-  reviewCount: {
-    ...typography.caption,
-    color: colors.textMuted,
-    marginLeft: 3,
-  },
+    notificationButton: {
+      width: 58,
 
-  distance: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginLeft: spacing.sm,
-  },
+      height: 58,
 
-  priceContainer: {
-    alignItems: 'flex-end',
-  },
+      borderRadius: 29,
 
-  price: {
-    ...typography.bodyMedium,
-    color: colors.text,
-  },
+      backgroundColor:
+        colors.white,
 
-  hour: {
-    ...typography.caption,
-    color: colors.textMuted,
-  },
+      alignItems: 'center',
 
-  bookingCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+      justifyContent: 'center',
 
-  bookingIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: colors.primaryLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+      borderWidth: 1,
 
-  bookingInfo: {
-    flex: 1,
-    marginLeft: spacing.md,
-  },
+      borderColor:
+        colors.border,
 
-  bookingService: {
-    ...typography.bodyMedium,
-    color: colors.text,
-  },
+      marginTop: 4,
+    },
 
-  bookingProvider: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
+    notificationIcon: {
+      fontSize: 28,
 
-  bookingDate: {
-    ...typography.caption,
-    color: colors.textMuted,
-    marginTop: spacing.xs,
-  },
+      lineHeight: 32,
+    },
 
-  bookingRight: {
-    alignItems: 'flex-end',
-  },
+    notificationBadge: {
+      position: 'absolute',
 
-  bookingAmount: {
-    ...typography.bodyMedium,
-    color: colors.text,
-  },
+      top: -3,
 
-  bookingStatus: {
-    ...typography.caption,
-    marginTop: spacing.xs,
-    textTransform: 'capitalize',
-  },
+      right: -3,
 
-  confirmed: {
-    color: colors.primary,
-  },
+      minWidth: 22,
 
-  completed: {
-    color: colors.success,
-  },
+      height: 22,
 
-  errorTitle: {
-    ...typography.h3,
-    color: colors.text,
-  },
+      paddingHorizontal: 5,
 
-  errorText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-  },
+      borderRadius: 11,
 
-  retryButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.xxl,
-    paddingVertical: spacing.md,
-    borderRadius: 12,
-    marginTop: spacing.xl,
-  },
+      backgroundColor:
+        colors.primary,
 
-  retryText: {
-    ...typography.button,
-    color: colors.white,
-  },
-});
+      alignItems: 'center',
+
+      justifyContent: 'center',
+
+      borderWidth: 2,
+
+      borderColor:
+        colors.background,
+    },
+
+    notificationBadgeText: {
+      color:
+        colors.white,
+
+      fontSize: 11,
+
+      fontWeight: '800',
+    },
+
+
+    // ==================================================
+    // LOCATION
+    // ==================================================
+
+    locationRow: {
+      alignSelf: 'flex-end',
+
+      flexDirection: 'row',
+
+      alignItems: 'center',
+
+      marginBottom: 24,
+
+      paddingVertical: 4,
+    },
+
+    locationPin: {
+      fontSize: 20,
+
+      marginRight: 7,
+    },
+
+    locationText: {
+      fontSize: 17,
+
+      fontWeight: '600',
+
+      color:
+        colors.primary,
+    },
+
+
+    // ==================================================
+    // SEARCH
+    // ==================================================
+
+    searchBox: {
+      height: 62,
+
+      borderRadius: 18,
+
+      backgroundColor:
+        colors.white,
+
+      borderWidth: 1,
+
+      borderColor:
+        colors.border,
+
+      flexDirection: 'row',
+
+      alignItems: 'center',
+
+      paddingHorizontal: 18,
+
+      marginBottom: 34,
+    },
+
+    searchIcon: {
+      fontSize: 25,
+
+      marginRight: 14,
+    },
+
+    searchPlaceholder: {
+      flex: 1,
+
+      fontSize: 17,
+
+      color:
+        colors.textMuted,
+    },
+
+
+    // ==================================================
+    // SECTION
+    // ==================================================
+
+    sectionHeader: {
+      flexDirection: 'row',
+
+      alignItems: 'center',
+
+      justifyContent:
+        'space-between',
+
+      marginBottom: 18,
+    },
+
+    sectionTitle: {
+      fontSize: 23,
+
+      lineHeight: 30,
+
+      fontWeight: '800',
+
+      color:
+        colors.text,
+    },
+
+    seeAll: {
+      fontSize: 16,
+
+      fontWeight: '700',
+
+      color:
+        colors.primary,
+    },
+
+
+    // ==================================================
+    // CATEGORIES
+    // ==================================================
+
+    categoriesContainer: {
+      paddingBottom: 28,
+
+      paddingRight: 10,
+    },
+
+    categoryItem: {
+      width: 82,
+
+      alignItems: 'center',
+
+      marginRight: 26,
+    },
+
+    categoryIconBox: {
+      width: 76,
+
+      height: 76,
+
+      borderRadius: 22,
+
+      alignItems: 'center',
+
+      justifyContent: 'center',
+
+      marginBottom: 10,
+    },
+
+    categoryIcon: {
+      fontSize: 34,
+
+      textAlign: 'center',
+    },
+
+    categoryName: {
+      width: 90,
+
+      textAlign: 'center',
+
+      fontSize: 14,
+
+      color:
+        colors.text,
+
+      fontWeight: '500',
+    },
+
+
+    // ==================================================
+    // PROVIDERS
+    // ==================================================
+
+    providerCard: {
+      minHeight: 112,
+
+      flexDirection: 'row',
+
+      alignItems: 'center',
+
+      backgroundColor:
+        colors.white,
+
+      borderRadius: 18,
+
+      borderWidth: 1,
+
+      borderColor:
+        colors.border,
+
+      padding: 14,
+
+      marginBottom: 14,
+    },
+
+    providerAvatar: {
+      width: 64,
+
+      height: 64,
+
+      borderRadius: 32,
+
+      backgroundColor:
+        '#DDEBFF',
+
+      alignItems: 'center',
+
+      justifyContent: 'center',
+
+      marginRight: 14,
+    },
+
+    providerAvatarText: {
+      fontSize: 25,
+
+      fontWeight: '800',
+
+      color:
+        colors.primary,
+    },
+
+    providerInfo: {
+      flex: 1,
+
+      minWidth: 0,
+    },
+
+    providerNameRow: {
+      flexDirection: 'row',
+
+      alignItems: 'center',
+
+      paddingRight: 4,
+    },
+
+    providerName: {
+      flexShrink: 1,
+
+      fontSize: 17,
+
+      lineHeight: 23,
+
+      fontWeight: '700',
+
+      color:
+        colors.text,
+    },
+
+    verifiedIcon: {
+      fontSize: 18,
+
+      fontWeight: '900',
+
+      color: '#16A34A',
+
+      marginLeft: 5,
+    },
+
+    providerCategory: {
+      fontSize: 14,
+
+      lineHeight: 20,
+
+      color:
+        colors.textSecondary,
+
+      marginTop: 2,
+    },
+
+    ratingRow: {
+      flexDirection: 'row',
+
+      alignItems: 'center',
+
+      marginTop: 4,
+    },
+
+    ratingStar: {
+      fontSize: 16,
+
+      color: '#D97706',
+
+      marginRight: 3,
+    },
+
+    ratingText: {
+      fontSize: 14,
+
+      fontWeight: '700',
+
+      color: '#B45309',
+    },
+
+    reviewCount: {
+      fontSize: 13,
+
+      color:
+        colors.textSecondary,
+
+      marginLeft: 3,
+    },
+
+    dot: {
+      fontSize: 13,
+
+      color:
+        colors.textSecondary,
+
+      marginHorizontal: 6,
+    },
+
+    distance: {
+      fontSize: 13,
+
+      color:
+        colors.textSecondary,
+    },
+
+
+    // ==================================================
+    // PRICE
+    // ==================================================
+
+    priceContainer: {
+      alignItems: 'flex-end',
+
+      justifyContent: 'center',
+
+      minWidth: 72,
+
+      marginLeft: 8,
+    },
+
+    price: {
+      fontSize: 17,
+
+      lineHeight: 23,
+
+      fontWeight: '800',
+
+      color:
+        colors.text,
+
+      textAlign: 'right',
+    },
+
+    priceUnit: {
+      fontSize: 13,
+
+      color:
+        colors.textSecondary,
+
+      marginTop: 1,
+    },
+
+
+    // ==================================================
+    // RECENT BOOKINGS
+    // ==================================================
+
+    recentBookingCard: {
+      minHeight: 90,
+
+      flexDirection: 'row',
+
+      alignItems: 'center',
+
+      backgroundColor:
+        colors.white,
+
+      borderWidth: 1,
+
+      borderColor:
+        colors.border,
+
+      borderRadius: 16,
+
+      padding: 14,
+
+      marginBottom: 12,
+    },
+
+    recentBookingIcon: {
+      width: 50,
+
+      height: 50,
+
+      borderRadius: 16,
+
+      alignItems: 'center',
+
+      justifyContent: 'center',
+
+      backgroundColor:
+        '#E8F0FE',
+
+      marginRight: 12,
+    },
+
+    recentBookingIconText: {
+      fontSize: 24,
+    },
+
+    recentBookingInfo: {
+      flex: 1,
+
+      minWidth: 0,
+    },
+
+    recentBookingProvider: {
+      fontSize: 15,
+
+      fontWeight: '700',
+
+      color:
+        colors.text,
+    },
+
+    recentBookingService: {
+      fontSize: 13,
+
+      color:
+        colors.textSecondary,
+
+      marginTop: 2,
+    },
+
+    recentBookingDate: {
+      fontSize: 12,
+
+      color:
+        colors.textMuted,
+
+      marginTop: 3,
+    },
+
+    recentBookingRight: {
+      alignItems: 'flex-end',
+
+      marginLeft: 8,
+    },
+
+    recentBookingAmount: {
+      fontSize: 14,
+
+      fontWeight: '800',
+
+      color:
+        colors.text,
+    },
+
+    recentBookingStatus: {
+      fontSize: 11,
+
+      fontWeight: '700',
+
+      color:
+        colors.primary,
+
+      marginTop: 5,
+
+      textTransform: 'capitalize',
+    },
+
+    emptyBooking: {
+      alignItems: 'center',
+
+      justifyContent: 'center',
+
+      backgroundColor:
+        colors.white,
+
+      borderWidth: 1,
+
+      borderColor:
+        colors.border,
+
+      borderRadius: 16,
+
+      paddingVertical: 24,
+
+      marginBottom: 20,
+    },
+
+    emptyBookingIcon: {
+      fontSize: 30,
+
+      marginBottom: 8,
+    },
+
+    emptyBookingText: {
+      fontSize: 14,
+
+      color:
+        colors.textSecondary,
+    },
+
+
+    // ==================================================
+    // LOADING
+    // ==================================================
+
+    loadingText: {
+      marginTop: 14,
+
+      fontSize: 14,
+
+      color:
+        colors.textSecondary,
+
+      textAlign: 'center',
+    },
+
+
+    // ==================================================
+    // ERROR
+    // ==================================================
+
+    errorTitle: {
+      fontSize: 21,
+
+      fontWeight: '800',
+
+      color:
+        colors.text,
+
+      marginBottom: 8,
+
+      textAlign: 'center',
+    },
+
+    errorText: {
+      fontSize: 14,
+
+      lineHeight: 21,
+
+      color:
+        colors.textSecondary,
+
+      textAlign: 'center',
+
+      marginBottom: 22,
+    },
+
+    retryButton: {
+      minHeight: 48,
+
+      paddingHorizontal: 28,
+
+      borderRadius: 13,
+
+      backgroundColor:
+        colors.primary,
+
+      alignItems: 'center',
+
+      justifyContent: 'center',
+    },
+
+    retryText: {
+      color:
+        colors.white,
+
+      fontSize: 15,
+
+      fontWeight: '700',
+    },
+
+  });

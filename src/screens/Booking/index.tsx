@@ -29,10 +29,6 @@ import {
 import BookingCard from '../../components/BookingCard';
 
 import {
-  mockBookings,
-} from '../../mocks/booking.mock';
-
-import {
   BookingStatus,
 } from '../../types/bookings';
 
@@ -85,7 +81,7 @@ const FILTERS: {
 
 const isUpcoming = (
   status: BookingStatus,
-) => {
+): boolean => {
   return (
     status === 'pending' ||
     status === 'accepted' ||
@@ -96,7 +92,7 @@ const isUpcoming = (
 const matchesFilter = (
   status: BookingStatus,
   filter: BookingFilter,
-) => {
+): boolean => {
   if (filter === 'upcoming') {
     return isUpcoming(status);
   }
@@ -131,12 +127,6 @@ const BookingScreen = () => {
     setRefreshing,
   ] = useState(false);
 
-  /*
-   * Real API hook.
-   *
-   * Until the backend returns bookings,
-   * mock data is used as the fallback.
-   */
   const {
     data: apiBookings,
     isLoading: apiLoading,
@@ -145,84 +135,40 @@ const BookingScreen = () => {
     refetch,
   } = useGetBookingsQuery();
 
-  const usingMockData =
-    !apiBookings ||
-    apiBookings.length === 0;
-
-  /*
-   * Convert API/mock data into the
-   * RecentBooking structure.
-   */
   const bookings =
     useMemo<RecentBooking[]>(
+      () => apiBookings ?? [],
+      [apiBookings],
+    );
+
+  /*
+   * FILTER BOOKINGS
+   */
+  const filteredBookings =
+    useMemo<RecentBooking[]>(
       () => {
-        /*
-         * Use real API data when available.
-         */
-        if (
-          !usingMockData &&
-          apiBookings
-        ) {
-          return apiBookings;
-        }
-
-        /*
-         * Convert mock booking structure
-         * into RecentBooking.
-         *
-         * `image` is required by RecentBooking,
-         * but BookingProvider currently does not
-         * contain an image field.
-         *
-         * Therefore we use an empty string
-         * until provider images are available
-         * from the real API.
-         */
-        return mockBookings.map(
-          booking => ({
-            id: booking.id,
-
-            providerName:
-              booking.provider.name,
-
-            serviceName:
-              booking.service.name,
-
-            date: booking.date,
-
-            time: booking.time,
-
-            status: booking.status,
-
-            amount: booking.amount,
-
-            image: '',
-          }),
+        return bookings.filter(
+          (
+            booking: RecentBooking,
+          ) =>
+            matchesFilter(
+              booking.status,
+              selectedFilter,
+            ),
         );
       },
       [
-        apiBookings,
-        usingMockData,
+        bookings,
+        selectedFilter,
       ],
     );
 
-  const filteredBookings =
-    useMemo(() => {
-      return bookings.filter(
-        booking =>
-          matchesFilter(
-            booking.status,
-            selectedFilter,
-          ),
-      );
-    }, [
-      bookings,
-      selectedFilter,
-    ]);
-
+  /*
+   * REFRESH BOOKINGS
+   */
   const handleRefresh =
     useCallback(
-      async () => {
+      async (): Promise<void> => {
         setRefreshing(true);
 
         try {
@@ -234,101 +180,117 @@ const BookingScreen = () => {
       [refetch],
     );
 
+  /*
+   * OPEN BOOKING DETAILS
+   */
   const handleBookingPress =
-    (booking: RecentBooking) => {
-      navigation.navigate(
-        'BookingDetails',
-        {
-          bookingId:
-            booking.id,
-        },
-      );
-    };
+    useCallback(
+      (
+        booking: RecentBooking,
+      ): void => {
+        navigation.navigate(
+          'BookingDetails',
+          {
+            bookingId:
+              booking.id,
+          },
+        );
+      },
+      [navigation],
+    );
 
-  const renderEmpty = () => {
-    const labels:
-      Record<
+  /*
+   * EMPTY STATE
+   */
+  const renderEmpty =
+    useCallback(() => {
+      const labels: Record<
         BookingFilter,
         string
       > = {
-      upcoming:
-        'You have no upcoming bookings.',
+        upcoming:
+          'You have no upcoming bookings.',
 
-      in_progress:
-        'You have no bookings in progress.',
+        in_progress:
+          'You have no bookings in progress.',
 
-      completed:
-        'You have no completed bookings yet.',
+        completed:
+          'You have no completed bookings yet.',
 
-      cancelled:
-        'You have no cancelled bookings.',
-    };
+        cancelled:
+          'You have no cancelled bookings.',
+      };
 
-    return (
-      <View
-        style={
-          styles.emptyContainer
-        }
-      >
-        <Text
+      return (
+        <View
           style={
-            styles.emptyIcon
+            styles.emptyContainer
           }
         >
-          📋
-        </Text>
-
-        <Text
-          style={
-            styles.emptyTitle
-          }
-        >
-          No Bookings
-        </Text>
-
-        <Text
-          style={
-            styles.emptyText
-          }
-        >
-          {
-            labels[
-              selectedFilter
-            ]
-          }
-        </Text>
-      </View>
-    );
-  };
-
-  const hasError =
-    Boolean(apiError) &&
-    !usingMockData;
-
-  return (
-    <SafeAreaView
-      style={styles.container}
-    >
-      {/* Header */}
-
-      <View
-        style={styles.header}
-      >
-        <View>
           <Text
-            style={styles.title}
+            style={
+              styles.emptyIcon
+            }
           >
-            My Bookings
+            📋
           </Text>
 
           <Text
             style={
-              styles.subtitle
+              styles.emptyTitle
             }
           >
-            Manage your service requests
+            No Bookings
+          </Text>
+
+          <Text
+            style={
+              styles.emptyText
+            }
+          >
+            {
+              labels[
+                selectedFilter
+              ]
+            }
           </Text>
         </View>
+      );
+    }, [
+      selectedFilter,
+    ]);
+
+  const hasError =
+    Boolean(apiError);
+
+  return (
+    <SafeAreaView
+      style={
+        styles.container
+      }
+    >
+      {/* Header */}
+
+      <View
+        style={
+          styles.header
+        }
+      >
+        <Text
+          style={
+            styles.title
+          }
+        >
+          My Bookings
+        </Text>
+
+        <Text
+          style={
+            styles.subtitle
+          }
+        >
+          Manage your service requests
+        </Text>
       </View>
 
       {/* Filters */}
@@ -337,6 +299,9 @@ const BookingScreen = () => {
         horizontal
         showsHorizontalScrollIndicator={
           false
+        }
+        style={
+          styles.filterScroll
         }
         contentContainerStyle={
           styles.filterContainer
@@ -407,10 +372,9 @@ const BookingScreen = () => {
           styles.content
         }
       >
-        {/* Loading */}
+        {/* Initial loading */}
 
-        {apiLoading &&
-        !apiBookings ? (
+        {apiLoading ? (
           <View
             style={
               styles.loading
@@ -432,9 +396,8 @@ const BookingScreen = () => {
             </Text>
           </View>
         ) : hasError ? (
-          /*
-           * Error
-           */
+          /* Error */
+
           <View
             style={
               styles.errorContainer
@@ -477,17 +440,17 @@ const BookingScreen = () => {
           </View>
         ) : filteredBookings.length ===
           0 ? (
-          /*
-           * Empty
-           */
+          /* Empty */
+
           renderEmpty()
         ) : (
-          /*
-           * Bookings
-           */
+          /* Bookings */
+
           <>
             {filteredBookings.map(
-              booking => (
+              (
+                booking: RecentBooking,
+              ) => (
                 <BookingCard
                   key={
                     booking.id

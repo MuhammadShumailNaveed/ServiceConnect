@@ -79,15 +79,40 @@ const AddressListScreen =
       selectedAddressId,
     } =
       useSelector(
-        (state: RootState) =>
+        (
+          state: RootState,
+        ) =>
           state.addresses,
       );
 
     const returnTo =
       route.params?.returnTo;
 
+    /**
+     * ==================================================
+     * SELECT ADDRESS
+     * ==================================================
+     */
     const handleSelect =
       (id: string) => {
+        /**
+         * Find selected address for debugging.
+         */
+        const selectedAddress =
+          addresses.find(
+            address =>
+              address.id === id,
+          );
+
+        console.log(
+          '[ADDRESS] Selected address:',
+          JSON.stringify(
+            selectedAddress,
+            null,
+            2,
+          ),
+        );
+
         dispatch(
           selectAddress(id),
         );
@@ -100,6 +125,11 @@ const AddressListScreen =
         }
       };
 
+    /**
+     * ==================================================
+     * DELETE ADDRESS
+     * ==================================================
+     */
     const handleDelete =
       (id: string) => {
         Alert.alert(
@@ -126,10 +156,14 @@ const AddressListScreen =
 
     return (
       <SafeAreaView
-        style={styles.container}
+        style={
+          styles.container
+        }
       >
         <View
-          style={styles.header}
+          style={
+            styles.header
+          }
         >
           <TouchableOpacity
             onPress={() =>
@@ -292,15 +326,18 @@ const styles =
 
     header: {
       height: 58,
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection:
+        'row',
+      alignItems:
+        'center',
       justifyContent:
         'space-between',
       paddingHorizontal:
         spacing.md,
       backgroundColor:
         colors.surface,
-      borderBottomWidth: 1,
+      borderBottomWidth:
+        1,
       borderBottomColor:
         colors.border,
     },
@@ -308,20 +345,25 @@ const styles =
     backButton: {
       width: 40,
       height: 40,
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems:
+        'center',
+      justifyContent:
+        'center',
     },
 
     backIcon: {
       fontSize: 38,
-      color: colors.text,
+      color:
+        colors.text,
       lineHeight: 40,
     },
 
     headerTitle: {
       ...typography.bodyMedium,
-      color: colors.text,
-      fontWeight: '800',
+      color:
+        colors.text,
+      fontWeight:
+        '800',
     },
 
     placeholder: {
@@ -329,7 +371,8 @@ const styles =
     },
 
     content: {
-      padding: spacing.lg,
+      padding:
+        spacing.lg,
       paddingBottom:
         spacing.xl * 2,
     },
@@ -349,29 +392,38 @@ const styles =
       borderWidth: 1.5,
       borderColor:
         colors.primary,
-      borderStyle: 'dashed',
-      flexDirection: 'row',
-      alignItems: 'center',
+      borderStyle:
+        'dashed',
+      flexDirection:
+        'row',
+      alignItems:
+        'center',
       justifyContent:
         'center',
-      marginTop: spacing.sm,
+      marginTop:
+        spacing.sm,
     },
 
     plus: {
       fontSize: 24,
-      color: colors.primary,
-      marginRight: spacing.sm,
+      color:
+        colors.primary,
+      marginRight:
+        spacing.sm,
       lineHeight: 26,
     },
 
     addButtonText: {
       ...typography.button,
-      color: colors.primary,
+      color:
+        colors.primary,
     },
 
     empty: {
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems:
+        'center',
+      justifyContent:
+        'center',
       paddingVertical:
         spacing.xl * 2,
     },
@@ -382,16 +434,20 @@ const styles =
 
     emptyTitle: {
       ...typography.h3,
-      color: colors.text,
-      marginTop: spacing.md,
+      color:
+        colors.text,
+      marginTop:
+        spacing.md,
     },
 
     emptyText: {
       ...typography.bodySmall,
       color:
         colors.textSecondary,
-      textAlign: 'center',
-      marginTop: spacing.sm,
+      textAlign:
+        'center',
+      marginTop:
+        spacing.sm,
       maxWidth: 280,
       lineHeight: 20,
     },

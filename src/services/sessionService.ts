@@ -1,23 +1,58 @@
-import { authRepository } from './authRepositories';
-import { tokenStorage } from './token';
+import {
+  tokenStorage,
+} from './token';
+
+import {
+  authApi,
+} from './authApi';
+
+import type {
+  User,
+} from '../types/auth';
+
 
 export const sessionService = {
-  async restoreSession() {
-    const tokens = await tokenStorage.getTokens();
 
-    if (!tokens) {
+  async restoreSession() {
+
+    const tokens =
+      await tokenStorage.getTokens();
+
+
+    if (
+      !tokens?.accessToken
+    ) {
       return null;
     }
 
+
     try {
-      const user = await authRepository.me();
+
+
+      const currentUser:
+        User =
+        await authApi.me();
+
 
       return {
-        user,
-        accessToken: tokens.accessToken,
+
+        user:
+          currentUser,
+
+        accessToken:
+          tokens.accessToken,
       };
-    } catch {
+
+    } catch (error) {
+
+      console.log(
+        '[SESSION] Failed to restore session:',
+        error,
+      );
+
+
       await tokenStorage.clearTokens();
+
 
       return null;
     }

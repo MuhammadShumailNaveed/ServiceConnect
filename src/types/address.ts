@@ -4,7 +4,9 @@ export type AddressType =
   | 'other';
 
 export interface Address {
+  
   id: string;
+railsId?: number;
 
   type: AddressType;
 

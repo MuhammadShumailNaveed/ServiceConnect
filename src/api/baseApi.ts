@@ -5,40 +5,57 @@ import {
 
 import { ENV } from '../config/env';
 
+import {
+  tokenStorage,
+} from '../services/token';
+
+
 export const baseApi = createApi({
   reducerPath: 'api',
 
   baseQuery: fetchBaseQuery({
-    baseUrl: ENV.API_BASE_URL,
+    baseUrl:
+      ENV.API_BASE_URL,
 
-    prepareHeaders: (
-      headers,
-      { getState },
-    ) => {
-      const state = getState() as any;
+    prepareHeaders:
+      async (
+        headers,
+      ) => {
 
-      const accessToken =
-        state.auth?.accessToken;
+        try {
 
-      if (accessToken) {
+          const tokens =
+            await tokenStorage.getTokens();
+
+          if (
+            tokens?.accessToken
+          ) {
+            headers.set(
+              'Authorization',
+              `Bearer ${tokens.accessToken}`,
+            );
+          }
+
+        } catch (error) {
+
+          console.log(
+            '[API] Failed to read access token:',
+            error,
+          );
+        }
+
         headers.set(
-          'Authorization',
-          `Bearer ${accessToken}`,
+          'Content-Type',
+          'application/json',
         );
-      }
 
-      headers.set(
-        'Content-Type',
-        'application/json',
-      );
+        headers.set(
+          'Accept',
+          'application/json',
+        );
 
-      headers.set(
-        'Accept',
-        'application/json',
-      );
-
-      return headers;
-    },
+        return headers;
+      },
   }),
 
   tagTypes: [

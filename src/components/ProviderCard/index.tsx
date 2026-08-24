@@ -67,7 +67,8 @@ const ProviderCard = ({
 
       <View style={styles.priceContainer}>
         <Text style={styles.price}>
-          ${provider.hourlyRate}
+        
+  Rs. {Number(provider.hourlyRate || 0).toFixed(0)}
         </Text>
 
         <Text style={styles.hour}>

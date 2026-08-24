@@ -7,6 +7,10 @@ import {
 } from 'react-native';
 
 import {
+  formatPrice,
+} from '../../utils/currency';
+
+import {
   BookingState,
 } from '../../types/bookings';
 
@@ -26,222 +30,224 @@ interface Props {
   booking: BookingState;
 }
 
-const BookingSummaryCard =
-  ({
-    booking,
-  }: Props) => {
-    return (
+const BookingSummaryCard = ({
+  booking,
+}: Props) => {
+  return (
+    <View
+      style={
+        styles.container
+      }
+    >
+      <Text
+        style={
+          styles.title
+        }
+      >
+        Booking Summary
+      </Text>
+
       <View
         style={
-          styles.container
+          styles.provider
+        }
+      >
+        <View
+          style={
+            styles.providerIcon
+          }
+        >
+          <Text>
+            👤
+          </Text>
+        </View>
+
+        <View>
+          <Text
+            style={
+              styles.providerName
+            }
+          >
+            {
+              booking.providerName ??
+              'Service Provider'
+            }
+          </Text>
+
+          <Text
+            style={
+              styles.serviceName
+            }
+          >
+            {
+              booking.service
+                ?.name
+            }
+          </Text>
+        </View>
+      </View>
+
+      <View
+        style={
+          styles.divider
+        }
+      />
+
+      <View
+        style={
+          styles.row
         }
       >
         <Text
           style={
-            styles.title
+            styles.label
           }
         >
-          Booking Summary
+          Date
         </Text>
 
-        <View
+        <Text
           style={
-            styles.provider
+            styles.value
           }
         >
-          <View
-            style={
-              styles.providerIcon
-            }
-          >
-            <Text>
-              👤
-            </Text>
-          </View>
-
-          <View>
-            <Text
-              style={
-                styles.providerName
-              }
-            >
-              {
-                booking.providerName ??
-                'Service Provider'
-              }
-            </Text>
-
-            <Text
-              style={
-                styles.serviceName
-              }
-            >
-              {
-                booking.service
-                  ?.name
-              }
-            </Text>
-          </View>
-        </View>
-
-        <View
-          style={
-            styles.divider
-          }
-        />
-
-        <View
-          style={
-            styles.row
-          }
-        >
-          <Text
-            style={
-              styles.label
-            }
-          >
-            Date
-          </Text>
-
-          <Text
-            style={
-              styles.value
-            }
-          >
-            {booking.date ??
-              '-'}
-          </Text>
-        </View>
-
-        <View
-          style={
-            styles.row
-          }
-        >
-          <Text
-            style={
-              styles.label
-            }
-          >
-            Time
-          </Text>
-
-          <Text
-            style={
-              styles.value
-            }
-          >
-            {booking.time ??
-              '-'}
-          </Text>
-        </View>
-
-        <View
-          style={
-            styles.row
-          }
-        >
-          <Text
-            style={
-              styles.label
-            }
-          >
-            Location
-          </Text>
-
-          <Text
-            style={
-              styles.value
-            }
-            numberOfLines={2}
-          >
-            {booking.location
-              ?.address ??
-              '-'}
-          </Text>
-        </View>
-
-        <View
-          style={
-            styles.divider
-          }
-        />
-
-        <View
-          style={
-            styles.row
-          }
-        >
-          <Text
-            style={
-              styles.label
-            }
-          >
-            Service
-          </Text>
-
-          <Text
-            style={
-              styles.value
-            }
-          >
-            ${booking.subtotal.toFixed(
-              2,
-            )}
-          </Text>
-        </View>
-
-        <View
-          style={
-            styles.row
-          }
-        >
-          <Text
-            style={
-              styles.label
-            }
-          >
-            Service fee
-          </Text>
-
-          <Text
-            style={
-              styles.value
-            }
-          >
-            ${booking.serviceFee.toFixed(
-              2,
-            )}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.row,
-            styles.totalRow,
-          ]}
-        >
-          <Text
-            style={
-              styles.totalLabel
-            }
-          >
-            Total
-          </Text>
-
-          <Text
-            style={
-              styles.total
-            }
-          >
-            ${booking.total.toFixed(
-              2,
-            )}
-          </Text>
-        </View>
+          {booking.date ??
+            '-'}
+        </Text>
       </View>
-    );
-  };
+
+      <View
+        style={
+          styles.row
+        }
+      >
+        <Text
+          style={
+            styles.label
+          }
+        >
+          Time
+        </Text>
+
+        <Text
+          style={
+            styles.value
+          }
+        >
+          {booking.time ??
+            '-'}
+        </Text>
+      </View>
+
+      <View
+        style={
+          styles.row
+        }
+      >
+        <Text
+          style={
+            styles.label
+          }
+        >
+          Location
+        </Text>
+
+        <Text
+          style={
+            styles.value
+          }
+          numberOfLines={2}
+        >
+          {booking.location
+            ?.address ??
+            '-'}
+        </Text>
+      </View>
+
+      <View
+        style={
+          styles.divider
+        }
+      />
+
+      {/* Service Price */}
+      <View
+        style={
+          styles.row
+        }
+      >
+        <Text
+          style={
+            styles.label
+          }
+        >
+          Service
+        </Text>
+
+        <Text
+          style={
+            styles.value
+          }
+        >
+          {formatPrice(
+            booking.total,
+          )}
+        </Text>
+      </View>
+
+      {/* Service Fee */}
+      <View
+        style={
+          styles.row
+        }
+      >
+        <Text
+          style={
+            styles.label
+          }
+        >
+          Service fee
+        </Text>
+
+        <Text
+          style={
+            styles.value
+          }
+        >
+          {formatPrice(
+            booking.serviceFee,
+          )}
+        </Text>
+      </View>
+
+      {/* Total */}
+      <View
+        style={[
+          styles.row,
+          styles.totalRow,
+        ]}
+      >
+        <Text
+          style={
+            styles.totalLabel
+          }
+        >
+          Total
+        </Text>
+
+        <Text
+          style={
+            styles.total
+          }
+        >
+          {formatPrice(
+            booking.total,
+          )}
+        </Text>
+      </View>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   container: {

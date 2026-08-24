@@ -4,44 +4,69 @@ import {
 } from '@reduxjs/toolkit';
 
 import type {
-  BookingAttachment,
   BookingLocation,
   BookingService,
   BookingState,
+  BookingStatus,
 } from '../types/bookings';
+
 
 const initialState: BookingState = {
   providerId: '',
-  providerName: undefined,
 
-  service: undefined,
+  providerName:
+    undefined,
 
-  date: undefined,
-  time: undefined,
+  service:
+    undefined,
 
-  location: undefined,
+  date:
+    undefined,
 
-  notes: '',
+  time:
+    undefined,
 
-  subtotal: 0,
-  serviceFee: 0,
-  total: 0,
+  location:
+    undefined,
 
-  bookingId: undefined,
+  notes:
+    '',
 
-  problemDescription: '',
-  additionalInstructions: '',
+  subtotal:
+    0,
 
-  attachments: [],
+  serviceFee:
+    0,
+
+  total:
+    0,
+
+  bookingId:
+    undefined,
+
+  bookingStatus:
+    undefined,
+
+  problemDescription:
+    '',
+
+  additionalInstructions:
+    '',
+
+  attachments:
+    [],
 };
+
 
 const bookingSlice =
   createSlice({
-    name: 'booking',
+    name:
+      'booking',
 
     initialState,
 
     reducers: {
+
       initializeBooking: (
         state,
         action: PayloadAction<{
@@ -49,6 +74,7 @@ const bookingSlice =
           providerName?: string;
         }>,
       ) => {
+
         state.providerId =
           action.payload.providerId;
 
@@ -67,15 +93,22 @@ const bookingSlice =
         state.location =
           undefined;
 
-        state.notes = '';
+        state.notes =
+          '';
 
-        state.subtotal = 0;
+        state.subtotal =
+          0;
 
-        state.serviceFee = 0;
+        state.serviceFee =
+          0;
 
-        state.total = 0;
+        state.total =
+          0;
 
         state.bookingId =
+          undefined;
+
+        state.bookingStatus =
           undefined;
 
         state.problemDescription =
@@ -84,8 +117,10 @@ const bookingSlice =
         state.additionalInstructions =
           '';
 
-        state.attachments = [];
+        state.attachments =
+          [];
       },
+
 
       setProvider: (
         state,
@@ -94,6 +129,7 @@ const bookingSlice =
           providerName?: string;
         }>,
       ) => {
+
         state.providerId =
           action.payload.providerId;
 
@@ -101,20 +137,24 @@ const bookingSlice =
           action.payload.providerName;
       },
 
+
       setService: (
         state,
         action: PayloadAction<BookingService>,
       ) => {
+
         state.service =
           action.payload;
 
         state.subtotal =
-          action.payload.price;
+          Number(
+            action.payload.price || 0,
+          );
 
         state.serviceFee =
           Number(
             (
-              action.payload.price *
+              state.subtotal *
               0.05
             ).toFixed(2),
           );
@@ -128,21 +168,26 @@ const bookingSlice =
           );
       },
 
+
       setDate: (
         state,
         action: PayloadAction<string>,
       ) => {
+
         state.date =
           action.payload;
       },
+
 
       setTime: (
         state,
         action: PayloadAction<string>,
       ) => {
+
         state.time =
           action.payload;
       },
+
 
       setDateTime: (
         state,
@@ -151,6 +196,7 @@ const bookingSlice =
           time: string;
         }>,
       ) => {
+
         state.date =
           action.payload.date;
 
@@ -158,111 +204,118 @@ const bookingSlice =
           action.payload.time;
       },
 
+
       setLocation: (
         state,
         action: PayloadAction<BookingLocation>,
       ) => {
+
         state.location =
           action.payload;
       },
 
-      setBookingAddress: (
-        state,
-        action: PayloadAction<{
-          addressId: string;
-          addressLine: string;
-          city: string;
-        }>,
-      ) => {
-        state.location = {
-          address:
-            action.payload.addressLine,
-          city:
-            action.payload.city,
-        };
-      },
+setBookingAddress: (
+  state,
+  action: PayloadAction<{
+    addressId: number;
+    addressLine: string;
+    city: string;
+  }>,
+) => {
+
+  state.location = {
+    addressId:
+      action.payload.addressId,
+
+    address:
+      action.payload.addressLine,
+
+    city:
+      action.payload.city,
+  };
+},
 
       setNotes: (
         state,
         action: PayloadAction<string>,
       ) => {
+
         state.notes =
           action.payload;
       },
 
-      setProblemDetails: (
-        state,
-        action: PayloadAction<{
-          problemDescription: string;
-          additionalInstructions: string;
-        }>,
-      ) => {
-        state.problemDescription =
-          action.payload
-            .problemDescription;
-
-        state.additionalInstructions =
-          action.payload
-            .additionalInstructions;
-
-        state.notes =
-          action.payload
-            .problemDescription;
-      },
-
-      addAttachment: (
-        state,
-        action: PayloadAction<BookingAttachment>,
-      ) => {
-        const exists =
-          state.attachments.some(
-            item =>
-              item.id ===
-              action.payload.id,
-          );
-
-        if (!exists) {
-          state.attachments.push(
-            action.payload,
-          );
-        }
-      },
-
-      removeAttachment: (
-        state,
-        action: PayloadAction<string>,
-      ) => {
-        state.attachments =
-          state.attachments.filter(
-            item =>
-              item.id !==
-              action.payload,
-          );
-      },
-
-      setAttachments: (
-        state,
-        action: PayloadAction<
-          BookingAttachment[]
-        >,
-      ) => {
-        state.attachments =
-          action.payload;
-      },
 
       setBookingId: (
         state,
         action: PayloadAction<string>,
       ) => {
+
         state.bookingId =
           action.payload;
       },
 
-      resetBooking: () => {
-        return initialState;
+
+      setBookingStatus: (
+        state,
+        action: PayloadAction<BookingStatus>,
+      ) => {
+
+        state.bookingStatus =
+          action.payload;
       },
+
+
+      clearBooking: state => {
+
+        state.providerId =
+          '';
+
+        state.providerName =
+          undefined;
+
+        state.service =
+          undefined;
+
+        state.date =
+          undefined;
+
+        state.time =
+          undefined;
+
+        state.location =
+          undefined;
+
+        state.notes =
+          '';
+
+        state.subtotal =
+          0;
+
+        state.serviceFee =
+          0;
+
+        state.total =
+          0;
+
+        state.bookingId =
+          undefined;
+
+        state.bookingStatus =
+          undefined;
+
+        state.problemDescription =
+          '';
+
+        state.additionalInstructions =
+          '';
+
+        state.attachments =
+          [];
+      },
+
     },
   });
+
 
 export const {
   initializeBooking,
@@ -274,13 +327,11 @@ export const {
   setLocation,
   setBookingAddress,
   setNotes,
-  setProblemDetails,
-  addAttachment,
-  removeAttachment,
-  setAttachments,
   setBookingId,
-  resetBooking,
+  setBookingStatus,
+  clearBooking,
 } =
   bookingSlice.actions;
+
 
 export default bookingSlice.reducer;

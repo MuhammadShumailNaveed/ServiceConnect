@@ -1,4 +1,5 @@
 import React, {
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -22,13 +23,16 @@ import type {
 } from '@react-navigation/native-stack';
 
 import type {
-  RootStackParamList,
-} from '../../navigation/RootNavigator';
+  CompositeNavigationProp,
+} from '@react-navigation/native';
+
+import type {
+  BottomTabNavigationProp,
+} from '@react-navigation/bottom-tabs';
 
 import {
-  mockNotifications,
-  MockNotification,
-} from '../../mocks/notifications.mock';
+  apiClient,
+} from '../../api/client';
 
 import {
   colors,
@@ -42,445 +46,740 @@ import {
   typography,
 } from '../../themes/typography';
 
+import type {
+  AppTabParamList,
+  AppStackParamList,
+} from '../../navigation/types';
+
 type NavigationProp =
-  NativeStackNavigationProp<
-    RootStackParamList,
-    'Notifications'
+  CompositeNavigationProp<
+    BottomTabNavigationProp<
+      AppTabParamList,
+      'Notifications'
+    >,
+    NativeStackNavigationProp<
+      AppStackParamList
+    >
   >;
 
-const NotificationsScreen =
-  () => {
-    const navigation =
-      useNavigation<NavigationProp>();
+type ApiNotification = {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  isRead: boolean;
+  bookingId?: string;
+  createdAt?: string;
+};
 
-    const [
-      notifications,
-      setNotifications,
-    ] = useState<MockNotification[]>(
-      mockNotifications,
-    );
+const NotificationsScreen = () => {
+  const navigation =
+    useNavigation<NavigationProp>();
 
-    const unreadCount =
-      useMemo(
-        () =>
-          notifications.filter(
-            notification =>
-              !notification.isRead,
-          ).length,
-        [notifications],
-      );
+  const [
+    notifications,
+    setNotifications,
+  ] = useState<ApiNotification[]>([]);
 
-    const getIcon =
-      (
-        type: MockNotification['type'],
-      ) => {
-        switch (type) {
-          case 'booking_created':
-            return '📅';
+  const [
+    loading,
+    setLoading,
+  ] = useState(true);
 
-          case 'booking_accepted':
-            return '✓';
+  const loadNotifications =
+    async () => {
+      try {
+        setLoading(true);
 
-          case 'booking_rejected':
-            return '✕';
-
-          case 'booking_completed':
-            return '✓';
-
-          case 'message':
-            return '💬';
-
-          case 'review':
-            return '★';
-
-          default:
-            return '🔔';
-        }
-      };
-
-    const getIconStyle =
-      (
-        type: MockNotification['type'],
-      ) => {
-        switch (type) {
-          case 'booking_rejected':
-            return styles.dangerIcon;
-
-          case 'message':
-            return styles.messageIcon;
-
-          case 'review':
-            return styles.reviewIcon;
-
-          default:
-            return styles.defaultIcon;
-        }
-      };
-
-    const markAsRead =
-      (id: string) => {
-        setNotifications(
-          previous =>
-            previous.map(
-              notification =>
-                notification.id === id
-                  ? {
-                      ...notification,
-                      isRead: true,
-                    }
-                  : notification,
-            ),
-        );
-      };
-
-    const markAllAsRead =
-      () => {
-        if (
-          unreadCount === 0
-        ) {
-          return;
-        }
-
-        setNotifications(
-          previous =>
-            previous.map(
-              notification => ({
-                ...notification,
-                isRead: true,
-              }),
-            ),
-        );
-      };
-
-    const handleNotificationPress =
-      (
-        notification: MockNotification,
-      ) => {
-        markAsRead(
-          notification.id,
-        );
-
-        /*
-         * If the notification is related
-         * to a booking, open that booking.
-         *
-         * Backend integration will later
-         * provide the real booking_id.
-         */
-
-        if (
-          notification.bookingId
-        ) {
-          navigation.navigate(
-            'BookingDetails',
-            {
-              bookingId:
-                notification.bookingId,
-            },
+        const response =
+          await apiClient.get(
+            '/notifications',
           );
 
-          return;
-        }
+        const raw =
+          Array.isArray(
+            response?.data?.notifications,
+          )
+            ? response.data.notifications
+            : Array.isArray(
+                response?.data,
+              )
+              ? response.data
+              : [];
 
-        if (
-          notification.type ===
-          'review'
-        ) {
-          if (
-            notification.bookingId
-          ) {
-            navigation.navigate(
-              'ReviewBooking',
-              {
-                bookingId:
-                  notification.bookingId,
-              },
-            );
-          }
+        const mappedNotifications:
+          ApiNotification[] =
+          raw.map(
+            (item: any) => ({
+              id: String(
+                item?.id,
+              ),
 
-          return;
-        }
+              title:
+                item?.title ??
+                'Notification',
 
-        Alert.alert(
-          notification.title,
-          notification.message,
+              message:
+                item?.message ??
+                item?.body ??
+                item?.content ??
+                '',
+
+              type:
+                item?.type ??
+                'default',
+
+              isRead: Boolean(
+                item?.is_read ??
+                  item?.isRead ??
+                  item?.read ??
+                  false,
+              ),
+
+              bookingId:
+                item?.booking_id !=
+                null
+                  ? String(
+                      item.booking_id,
+                    )
+                  : item?.bookingId !=
+                      null
+                    ? String(
+                        item.bookingId,
+                      )
+                    : undefined,
+
+              createdAt:
+                item?.created_at ??
+                item?.createdAt ??
+                undefined,
+            }),
+          );
+
+        setNotifications(
+          mappedNotifications,
         );
-      };
+      } catch (error) {
+        console.error(
+          '[NOTIFICATIONS] Failed to load notifications:',
+          error,
+        );
 
-    return (
-      <SafeAreaView
-        style={styles.container}
+        setNotifications([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+  useEffect(() => {
+    let mounted = true;
+
+    const load = async () => {
+      try {
+        setLoading(true);
+
+        const response =
+          await apiClient.get(
+            '/notifications',
+          );
+
+        if (!mounted) {
+          return;
+        }
+
+        const raw =
+          Array.isArray(
+            response?.data?.notifications,
+          )
+            ? response.data.notifications
+            : Array.isArray(
+                response?.data,
+              )
+              ? response.data
+              : [];
+
+        const mapped:
+          ApiNotification[] =
+          raw.map(
+            (item: any) => ({
+              id: String(
+                item?.id,
+              ),
+
+              title:
+                item?.title ??
+                'Notification',
+
+              message:
+                item?.message ??
+                item?.body ??
+                item?.content ??
+                '',
+
+              type:
+                item?.type ??
+                'default',
+
+              isRead: Boolean(
+                item?.is_read ??
+                  item?.isRead ??
+                  item?.read ??
+                  false,
+              ),
+
+              bookingId:
+                item?.booking_id !=
+                null
+                  ? String(
+                      item.booking_id,
+                    )
+                  : item?.bookingId !=
+                      null
+                    ? String(
+                        item.bookingId,
+                      )
+                    : undefined,
+
+              createdAt:
+                item?.created_at ??
+                item?.createdAt ??
+                undefined,
+            }),
+          );
+
+        setNotifications(mapped);
+      } catch (error) {
+        console.error(
+          '[NOTIFICATIONS] Failed to load notifications:',
+          error,
+        );
+
+        if (mounted) {
+          setNotifications([]);
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    load();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const unreadCount =
+    useMemo(
+      () =>
+        notifications.filter(
+          notification =>
+            !notification.isRead,
+        ).length,
+      [notifications],
+    );
+
+  const getIcon = (
+    type: string,
+  ) => {
+    switch (type) {
+      case 'booking_created':
+        return '📅';
+
+      case 'booking_accepted':
+        return '✓';
+
+      case 'booking_rejected':
+        return '✕';
+
+      case 'booking_completed':
+        return '✓';
+
+      case 'message':
+        return '💬';
+
+      case 'review':
+        return '★';
+
+      default:
+        return '🔔';
+    }
+  };
+
+  const getIconStyle = (
+    type: string,
+  ) => {
+    switch (type) {
+      case 'booking_rejected':
+        return styles.dangerIcon;
+
+      case 'message':
+        return styles.messageIcon;
+
+      case 'review':
+        return styles.reviewIcon;
+
+      default:
+        return styles.defaultIcon;
+    }
+  };
+
+  const formatNotificationTime = (
+    createdAt?: string,
+  ): string => {
+    if (!createdAt) {
+      return '';
+    }
+
+    const date =
+      new Date(createdAt);
+
+    if (
+      Number.isNaN(
+        date.getTime(),
+      )
+    ) {
+      return '';
+    }
+
+    const now =
+      new Date();
+
+    const diffMs =
+      now.getTime() -
+      date.getTime();
+
+    const diffMinutes =
+      Math.floor(
+        diffMs / 60000,
+      );
+
+    if (diffMinutes < 1) {
+      return 'Just now';
+    }
+
+    if (diffMinutes < 60) {
+      return `${diffMinutes} min ago`;
+    }
+
+    const diffHours =
+      Math.floor(
+        diffMinutes / 60,
+      );
+
+    if (diffHours < 24) {
+      return `${diffHours} ${
+        diffHours === 1
+          ? 'hour'
+          : 'hours'
+      } ago`;
+    }
+
+    const diffDays =
+      Math.floor(
+        diffHours / 24,
+      );
+
+    if (diffDays < 7) {
+      return `${diffDays} ${
+        diffDays === 1
+          ? 'day'
+          : 'days'
+      } ago`;
+    }
+
+    return date.toLocaleDateString();
+  };
+
+  const markAsRead = async (
+    id: string,
+  ) => {
+    setNotifications(
+      previous =>
+        previous.map(
+          notification =>
+            notification.id === id
+              ? {
+                  ...notification,
+                  isRead: true,
+                }
+              : notification,
+        ),
+    );
+
+    try {
+      await apiClient.patch(
+        `/notifications/${id}/read`,
+      );
+    } catch (error) {
+      console.error(
+        '[NOTIFICATIONS] Failed to mark notification as read:',
+        error,
+      );
+    }
+  };
+
+  const markAllAsRead =
+    async () => {
+      if (unreadCount === 0) {
+        return;
+      }
+
+      setNotifications(
+        previous =>
+          previous.map(
+            notification => ({
+              ...notification,
+              isRead: true,
+            }),
+          ),
+      );
+
+      try {
+        await apiClient.patch(
+          '/notifications/read_all',
+        );
+      } catch (error) {
+        console.error(
+          '[NOTIFICATIONS] Failed to mark all notifications as read:',
+          error,
+        );
+      }
+    };
+
+  const handleNotificationPress =
+    async (
+      notification: ApiNotification,
+    ) => {
+      await markAsRead(
+        notification.id,
+      );
+
+      if (
+        notification.bookingId
+      ) {
+        navigation.navigate(
+          'BookingDetails',
+          {
+            bookingId:
+              notification.bookingId,
+          },
+        );
+
+        return;
+      }
+
+      if (
+        notification.type ===
+          'review' &&
+        notification.bookingId
+      ) {
+        navigation.navigate(
+          'ReviewBooking',
+          {
+            bookingId:
+              notification.bookingId,
+          },
+        );
+
+        return;
+      }
+
+      Alert.alert(
+        notification.title,
+        notification.message,
+      );
+    };
+
+  return (
+    <SafeAreaView
+      style={styles.container}
+    >
+      <View
+        style={styles.header}
       >
-        {/* HEADER */}
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() =>
+            navigation.goBack()
+          }
+          style={
+            styles.headerButton
+          }
+        >
+          <Text
+            style={styles.backIcon}
+          >
+            ‹
+          </Text>
+        </TouchableOpacity>
 
         <View
-          style={styles.header}
-        >
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() =>
-              navigation.goBack()
-            }
-            style={
-              styles.headerButton
-            }
-          >
-            <Text
-              style={styles.backIcon}
-            >
-              ‹
-            </Text>
-          </TouchableOpacity>
-
-          <View
-            style={
-              styles.headerTitleContainer
-            }
-          >
-            <Text
-              style={
-                styles.headerTitle
-              }
-            >
-              Notifications
-            </Text>
-
-            {unreadCount > 0 && (
-              <View
-                style={
-                  styles.unreadBadge
-                }
-              >
-                <Text
-                  style={
-                    styles.unreadBadgeText
-                  }
-                >
-                  {unreadCount}
-                </Text>
-              </View>
-            )}
-          </View>
-
-          <View
-            style={
-              styles.headerButton
-            }
-          />
-        </View>
-
-        {/* ACTION BAR */}
-
-        {notifications.length > 0 && (
-          <View
-            style={
-              styles.actionBar
-            }
-          >
-            <Text
-              style={
-                styles.actionBarText
-              }
-            >
-              {unreadCount === 0
-                ? 'All caught up'
-                : `${unreadCount} unread ${
-                    unreadCount === 1
-                      ? 'notification'
-                      : 'notifications'
-                  }`}
-            </Text>
-
-            {unreadCount > 0 && (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={
-                  markAllAsRead
-                }
-              >
-                <Text
-                  style={
-                    styles.markAllText
-                  }
-                >
-                  Mark all as read
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-
-        {/* LIST */}
-
-        <ScrollView
-          showsVerticalScrollIndicator={
-            false
-          }
-          contentContainerStyle={
-            notifications.length ===
-            0
-              ? styles.emptyContent
-              : styles.listContent
+          style={
+            styles.headerTitleContainer
           }
         >
-          {notifications.length ===
-          0 ? (
+          <Text
+            style={
+              styles.headerTitle
+            }
+          >
+            Notifications
+          </Text>
+
+          {unreadCount > 0 && (
             <View
               style={
-                styles.emptyContainer
+                styles.unreadBadge
               }
             >
-              <View
-                style={
-                  styles.emptyIconContainer
-                }
-              >
-                <Text
-                  style={
-                    styles.emptyIcon
-                  }
-                >
-                  🔔
-                </Text>
-              </View>
-
               <Text
                 style={
-                  styles.emptyTitle
+                  styles.unreadBadgeText
                 }
               >
-                No notifications
-              </Text>
-
-              <Text
-                style={
-                  styles.emptyText
-                }
-              >
-                You're all caught up.
-                We'll notify you when
-                something important
-                happens.
+                {unreadCount}
               </Text>
             </View>
-          ) : (
-            notifications.map(
-              notification => {
-                const iconStyle =
-                  getIconStyle(
-                    notification.type,
-                  );
+          )}
+        </View>
 
-                return (
-                  <TouchableOpacity
-                    key={
-                      notification.id
-                    }
-                    activeOpacity={0.75}
-                    onPress={() =>
-                      handleNotificationPress(
-                        notification,
-                      )
-                    }
+        <View
+          style={
+            styles.headerButton
+          }
+        />
+      </View>
+
+      {notifications.length >
+        0 && (
+        <View
+          style={
+            styles.actionBar
+          }
+        >
+          <Text
+            style={
+              styles.actionBarText
+            }
+          >
+            {unreadCount === 0
+              ? 'All caught up'
+              : `${unreadCount} unread ${
+                  unreadCount === 1
+                    ? 'notification'
+                    : 'notifications'
+                }`}
+          </Text>
+
+          {unreadCount > 0 && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={
+                markAllAsRead
+              }
+            >
+              <Text
+                style={
+                  styles.markAllText
+                }
+              >
+                Mark all as read
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      <ScrollView
+        showsVerticalScrollIndicator={
+          false
+        }
+        contentContainerStyle={
+          notifications.length ===
+          0
+            ? styles.emptyContent
+            : styles.listContent
+        }
+      >
+        {loading ? (
+          <View
+            style={
+              styles.emptyContainer
+            }
+          >
+            <Text
+              style={
+                styles.emptyIcon
+              }
+            >
+              🔔
+            </Text>
+
+            <Text
+              style={
+                styles.emptyTitle
+              }
+            >
+              Loading notifications...
+            </Text>
+          </View>
+        ) : notifications.length ===
+          0 ? (
+          <View
+            style={
+              styles.emptyContainer
+            }
+          >
+            <View
+              style={
+                styles.emptyIconContainer
+              }
+            >
+              <Text
+                style={
+                  styles.emptyIcon
+                }
+              >
+                🔔
+              </Text>
+            </View>
+
+            <Text
+              style={
+                styles.emptyTitle
+              }
+            >
+              No notifications
+            </Text>
+
+            <Text
+              style={
+                styles.emptyText
+              }
+            >
+              You're all caught up.
+              We'll notify you when
+              something important
+              happens.
+            </Text>
+          </View>
+        ) : (
+          notifications.map(
+            notification => {
+              const iconStyle =
+                getIconStyle(
+                  notification.type,
+                );
+
+              return (
+                <TouchableOpacity
+                  key={
+                    notification.id
+                  }
+                  activeOpacity={0.75}
+                  onPress={() =>
+                    handleNotificationPress(
+                      notification,
+                    )
+                  }
+                  style={[
+                    styles.notificationCard,
+                    !notification.isRead &&
+                      styles.unreadCard,
+                  ]}
+                >
+                  <View
                     style={[
-                      styles.notificationCard,
-                      !notification.isRead &&
-                        styles.unreadCard,
+                      styles.iconContainer,
+                      iconStyle,
                     ]}
                   >
-                    {/* ICON */}
-
-                    <View
-                      style={[
-                        styles.iconContainer,
-                        iconStyle,
-                      ]}
-                    >
-                      <Text
-                        style={
-                          styles.iconText
-                        }
-                      >
-                        {getIcon(
-                          notification.type,
-                        )}
-                      </Text>
-                    </View>
-
-                    {/* CONTENT */}
-
-                    <View
+                    <Text
                       style={
-                        styles.notificationContent
+                        styles.iconText
                       }
                     >
-                      <View
-                        style={
-                          styles.titleRow
-                        }
-                      >
-                        <Text
-                          style={
-                            styles.notificationTitle
-                          }
-                          numberOfLines={
-                            1
-                          }
-                        >
-                          {
-                            notification.title
-                          }
-                        </Text>
+                      {getIcon(
+                        notification.type,
+                      )}
+                    </Text>
+                  </View>
 
-                        {!notification.isRead && (
-                          <View
-                            style={
-                              styles.unreadDot
-                            }
-                          />
-                        )}
-                      </View>
-
+                  <View
+                    style={
+                      styles.notificationContent
+                    }
+                  >
+                    <View
+                      style={
+                        styles.titleRow
+                      }
+                    >
                       <Text
                         style={
-                          styles.notificationMessage
+                          styles.notificationTitle
                         }
-                        numberOfLines={2}
+                        numberOfLines={
+                          1
+                        }
                       >
                         {
-                          notification.message
+                          notification.title
                         }
                       </Text>
 
+                      {!notification.isRead && (
+                        <View
+                          style={
+                            styles.unreadDot
+                          }
+                        />
+                      )}
+                    </View>
+
+                    <Text
+                      style={
+                        styles.notificationMessage
+                      }
+                      numberOfLines={2}
+                    >
+                      {
+                        notification.message
+                      }
+                    </Text>
+
+                    {notification.createdAt && (
                       <Text
                         style={
                           styles.notificationTime
                         }
                       >
-                        {
-                          notification.createdAt
-                        }
+                        {formatNotificationTime(
+                          notification.createdAt,
+                        )}
                       </Text>
-                    </View>
+                    )}
+                  </View>
 
-                    {/* ARROW */}
-
-                    <Text
-                      style={
-                        styles.arrow
-                      }
-                    >
-                      ›
-                    </Text>
-                  </TouchableOpacity>
-                );
-              },
-            )
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    );
-  };
+                  <Text
+                    style={
+                      styles.arrow
+                    }
+                  >
+                    ›
+                  </Text>
+                </TouchableOpacity>
+              );
+            },
+          )
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
 
 const styles =
   StyleSheet.create({
@@ -691,6 +990,9 @@ const styles =
 
     emptyContainer: {
       alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal:
+        spacing.xxl,
     },
 
     emptyIconContainer: {

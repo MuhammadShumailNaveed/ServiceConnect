@@ -1,103 +1,151 @@
+import {
+  StyleSheet,
+} from 'react-native';
 
-import { StyleSheet } from 'react-native';
-import { colors } from '../../themes/colors';
-import { spacing } from '../../themes/spacing';
-import { typography } from '../../themes/typography';
-export const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+import {
+  colors,
+} from '../../themes/colors';
 
-  flex: {
-    flex: 1,
-  },
+import {
+  spacing,
+} from '../../themes/spacing';
 
-  content: {
-    padding: spacing.xxl,
-    paddingBottom: spacing.huge,
-  },
+import {
+  typography,
+} from '../../themes/typography';
 
-  header: {
-    marginBottom: spacing.xl,
-  },
+export const styles =
+  StyleSheet.create({
 
-  title: {
-    ...typography.h1,
-    color: colors.text,
-  },
+    container: {
+      flex: 1,
+      backgroundColor:
+        colors.background,
+    },
 
-  subtitle: {
-    ...typography.body,
-    color: colors.textSecondary,
-    marginTop: spacing.sm,
-  },
+    flex: {
+      flex: 1,
+    },
 
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
+    content: {
+      padding:
+        spacing.xxl,
+      paddingBottom:
+        spacing.huge,
+    },
 
-  half: {
-    flex: 1,
-  },
+    header: {
+      marginBottom:
+        spacing.xl,
+    },
 
-  label: {
-    ...typography.bodyMedium,
-    color: colors.text,
-    marginBottom: spacing.sm,
-    marginTop: spacing.lg,
-  },
+    title: {
+      ...typography.h1,
+      color:
+        colors.text,
+    },
 
-  input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    fontSize: 16,
-  },
+    subtitle: {
+      ...typography.body,
+      color:
+        colors.textSecondary,
+      marginTop:
+        spacing.sm,
+    },
 
-  passwordHint: {
-    ...typography.caption,
-    color: colors.textMuted,
-    marginTop: spacing.sm,
-  },
+    row: {
+      flexDirection:
+        'row',
+      gap:
+        spacing.md,
+    },
 
-  error: {
-    ...typography.bodySmall,
-    color: colors.error,
-    marginTop: spacing.lg,
-  },
+    half: {
+      flex: 1,
+    },
 
-  button: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: spacing.xxl,
-  },
+    label: {
+      ...typography.bodyMedium,
+      color:
+        colors.text,
+      marginBottom:
+        spacing.sm,
+      marginTop:
+        spacing.lg,
+    },
 
-  buttonText: {
-    ...typography.button,
-    color: colors.white,
-  },
+    input: {
+      height: 52,
+      borderWidth: 1,
+      borderColor:
+        colors.border,
+      borderRadius: 12,
+      paddingHorizontal:
+        spacing.lg,
+      backgroundColor:
+        colors.surface,
+      color:
+        colors.text,
+      fontSize: 16,
+    },
 
-  loginLink: {
-    alignItems: 'center',
-    marginTop: spacing.xl,
-  },
+    passwordHint: {
+      ...typography.caption,
+      color:
+        colors.textMuted,
+      marginTop:
+        spacing.sm,
+    },
 
-  loginText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-  },
+    error: {
+      ...typography.bodySmall,
+      color:
+        colors.error,
+      marginTop:
+        spacing.lg,
+      lineHeight: 20,
+    },
 
-  loginHighlight: {
-    color: colors.primary,
-    fontWeight: '600',
-  },
-});
+    button: {
+      height: 52,
+      borderRadius: 12,
+      backgroundColor:
+        colors.primary,
+      justifyContent:
+        'center',
+      alignItems:
+        'center',
+      marginTop:
+        spacing.xxl,
+    },
+
+    buttonDisabled: {
+      opacity: 0.7,
+    },
+
+    buttonText: {
+      ...typography.button,
+      color:
+        colors.white,
+    },
+
+    loginLink: {
+      alignItems:
+        'center',
+      marginTop:
+        spacing.xl,
+    },
+
+    loginText: {
+      ...typography.bodySmall,
+      color:
+        colors.textSecondary,
+    },
+
+    loginHighlight: {
+      color:
+        colors.primary,
+      fontWeight:
+        '600',
+    },
+  });

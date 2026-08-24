@@ -29,92 +29,77 @@ interface Props {
   onPress: () => void;
 }
 
-const BookingServiceCard =
-  ({
-    service,
-    selected,
-    onPress,
-  }: Props) => {
-    return (
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={onPress}
-        style={[
-          styles.container,
-          selected &&
-            styles.selectedContainer,
-        ]}
+const BookingServiceCard = ({
+  service,
+  selected,
+  onPress,
+}: Props) => {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={onPress}
+      style={[
+        styles.container,
+        selected &&
+          styles.selectedContainer,
+      ]}
+    >
+      <View
+        style={styles.content}
       >
-        <View
-          style={
-            styles.content
-          }
+        <Text
+          style={styles.name}
         >
+          {service.name}
+        </Text>
+
+        {service.description ? (
           <Text
-            style={
-              styles.name
-            }
+            style={styles.description}
+            numberOfLines={2}
           >
-            {service.name}
+            {service.description}
           </Text>
+        ) : null}
 
-          {service.description ? (
-            <Text
-              style={
-                styles.description
-              }
-              numberOfLines={2}
-            >
-              {
-                service.description
-              }
-            </Text>
-          ) : null}
+        {service.durationMinutes ? (
+          <Text
+            style={styles.duration}
+          >
+            {service.durationMinutes}{' '}
+            minutes
+          </Text>
+        ) : null}
+      </View>
 
-          {service.durationMinutes ? (
-            <Text
-              style={
-                styles.duration
-              }
-            >
-              {service.durationMinutes}{' '}
-              minutes
-            </Text>
-          ) : null}
-        </View>
+      <View
+        style={styles.right}
+      >
+        <Text
+          style={styles.price}
+        >
+          Rs. {Number(service.price).toLocaleString()}
+        </Text>
 
         <View
-          style={
-            styles.right
-          }
+          style={[
+            styles.radio,
+            selected &&
+              styles.selectedRadio,
+          ]}
         >
-          <Text
-            style={
-              styles.price
-            }
-          >
-            ${service.price}
-          </Text>
-
-          <View
-            style={[
-              styles.radio,
-              selected &&
-                styles.selectedRadio,
-            ]}
-          >
-            {selected ? (
-              <View
-                style={
-                  styles.radioInner
-                }
-              />
-            ) : null}
-          </View>
+          {selected ? (
+            <View
+              style={
+                styles.radioInner
+              }
+            />
+          ) : null}
         </View>
-      </TouchableOpacity>
-    );
-  };
+      </View>
+    </TouchableOpacity>
+  );
+};
 
 const styles = StyleSheet.create({
   container: {

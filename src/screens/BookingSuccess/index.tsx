@@ -1,5 +1,5 @@
 import React from 'react';
-
+import { formatPrice } from '../../utils/currency';
 import {
   SafeAreaView,
   StyleSheet,
@@ -8,11 +8,18 @@ import {
   View,
 } from 'react-native';
 
+
 import {
-  CommonActions,
   useNavigation,
 } from '@react-navigation/native';
 
+import type {
+  NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
+
+import type {
+  RootStackParamList,
+} from '../../navigation/RootNavigator';
 import {
   useSelector,
 } from 'react-redux';
@@ -20,11 +27,33 @@ import {
 import {
   RootState,
 } from '../../store/store';
-import { styles } from './style';
+
+import {
+  colors,
+} from '../../themes/colors';
+
+import {
+  spacing,
+} from '../../themes/spacing';
+
+import {
+  typography,
+} from '../../themes/typography';
+
+type NavigationProp =
+  NativeStackNavigationProp<
+    RootStackParamList
+  >;
 const BookingSuccessScreen =
   () => {
-    const navigation =
-      useNavigation();
+
+const navigation =
+  useNavigation<NavigationProp>();
+    /*
+     * ==================================================
+     * BOOKING STATE
+     * ==================================================
+     */
 
     const booking =
       useSelector(
@@ -32,34 +61,76 @@ const BookingSuccessScreen =
           state.booking,
       );
 
-    const handleDone =
-      () => {
-        navigation.dispatch(
-          CommonActions.reset({
-            index: 0,
-            routes: [
-              {
-                name: 'Home',
-              },
-            ],
-          }),
-        );
-      };
+
+    /*
+     * ==================================================
+     * BACK TO HOME
+     * ==================================================
+     */
+const handleDone = () => {
+  navigation.navigate('MainTabs');
+};
+
+    /*
+     * ==================================================
+     * FALLBACK VALUES
+     * ==================================================
+     */
+
+    const bookingId =
+      booking.bookingId ??
+      'Pending';
+
+    const providerName =
+      booking.providerName ??
+      'Service Provider';
+
+    const serviceName =
+      booking.service?.name ??
+      'Selected Service';
+
+    const date =
+      booking.date ??
+      'Selected Date';
+
+    const time =
+      booking.time ??
+      'Selected Time';
+
+
+    /*
+     * ==================================================
+     * RENDER
+     * ==================================================
+     */
 
     return (
       <SafeAreaView
-        style={styles.container}
+        style={
+          styles.container
+        }
       >
+
+        {/* ========================================== */}
+        {/* CONTENT */}
+        {/* ========================================== */}
+
         <View
           style={
             styles.content
           }
         >
+
+          {/* ======================================== */}
+          {/* SUCCESS ICON */}
+          {/* ======================================== */}
+
           <View
             style={
               styles.successCircle
             }
           >
+
             <Text
               style={
                 styles.check
@@ -67,7 +138,13 @@ const BookingSuccessScreen =
             >
               ✓
             </Text>
+
           </View>
+
+
+          {/* ======================================== */}
+          {/* TITLE */}
+          {/* ======================================== */}
 
           <Text
             style={
@@ -76,6 +153,7 @@ const BookingSuccessScreen =
           >
             Booking Confirmed!
           </Text>
+
 
           <Text
             style={
@@ -86,11 +164,19 @@ const BookingSuccessScreen =
             successfully submitted.
           </Text>
 
+
+          {/* ======================================== */}
+          {/* BOOKING DETAILS */}
+          {/* ======================================== */}
+
           <View
             style={
               styles.card
             }
           >
+
+            {/* BOOKING ID */}
+
             <Text
               style={
                 styles.cardLabel
@@ -99,20 +185,24 @@ const BookingSuccessScreen =
               Booking ID
             </Text>
 
+
             <Text
               style={
                 styles.bookingId
               }
             >
-              {booking.bookingId ??
-                'Pending'}
+              {bookingId}
             </Text>
+
 
             <View
               style={
                 styles.divider
               }
             />
+
+
+            {/* PROVIDER */}
 
             <Text
               style={
@@ -122,20 +212,24 @@ const BookingSuccessScreen =
               Provider
             </Text>
 
+
             <Text
               style={
                 styles.value
               }
             >
-              {booking.providerName ??
-                'Service Provider'}
+              {providerName}
             </Text>
+
 
             <View
               style={
                 styles.divider
               }
             />
+
+
+            {/* SERVICE */}
 
             <Text
               style={
@@ -145,22 +239,24 @@ const BookingSuccessScreen =
               Service
             </Text>
 
+
             <Text
               style={
                 styles.value
               }
             >
-              {
-                booking.service
-                  ?.name
-              }
+              {serviceName}
             </Text>
+
 
             <View
               style={
                 styles.divider
               }
             />
+
+
+            {/* DATE & TIME */}
 
             <Text
               style={
@@ -170,15 +266,21 @@ const BookingSuccessScreen =
               Date & Time
             </Text>
 
+
             <Text
               style={
                 styles.value
               }
             >
-              {booking.date}{' '}
-              • {booking.time}
+              {date} • {time}
             </Text>
+
           </View>
+
+
+          {/* ======================================== */}
+          {/* INFORMATION */}
+          {/* ======================================== */}
 
           <Text
             style={
@@ -190,21 +292,34 @@ const BookingSuccessScreen =
             notified when the booking status
             changes.
           </Text>
+
         </View>
+
+
+        {/* ========================================== */}
+        {/* BOTTOM ACTION */}
+        {/* ========================================== */}
 
         <View
           style={
             styles.bottom
           }
         >
+
           <TouchableOpacity
+            activeOpacity={
+              0.8
+            }
+
             onPress={
               handleDone
             }
+
             style={
               styles.button
             }
           >
+
             <Text
               style={
                 styles.buttonText
@@ -212,11 +327,253 @@ const BookingSuccessScreen =
             >
               Back to Home
             </Text>
+
           </TouchableOpacity>
+
         </View>
+
       </SafeAreaView>
     );
   };
+
+
+/*
+ * ======================================================
+ * STYLES
+ * ======================================================
+ */
+
+const styles =
+  StyleSheet.create({
+
+    container: {
+      flex: 1,
+
+      backgroundColor:
+        colors.background,
+    },
+
+
+    /*
+     * -----------------------------------------------
+     * CONTENT
+     * -----------------------------------------------
+     */
+
+    content: {
+      flex: 1,
+
+      alignItems:
+        'center',
+
+      paddingHorizontal:
+        spacing.lg,
+
+      paddingTop:
+        spacing.xxl * 2,
+    },
+
+
+    /*
+     * -----------------------------------------------
+     * SUCCESS ICON
+     * -----------------------------------------------
+     */
+
+    successCircle: {
+      width: 88,
+
+      height: 88,
+
+      borderRadius: 44,
+
+      backgroundColor:
+        colors.primaryLight,
+
+      alignItems:
+        'center',
+
+      justifyContent:
+        'center',
+    },
+
+    check: {
+      fontSize: 48,
+
+      color:
+        colors.primary,
+
+      fontWeight:
+        '700',
+    },
+
+
+    /*
+     * -----------------------------------------------
+     * TITLE
+     * -----------------------------------------------
+     */
+
+    title: {
+      ...typography.h1,
+
+      color:
+        colors.text,
+
+      textAlign:
+        'center',
+
+      marginTop:
+        spacing.xl,
+    },
+
+    subtitle: {
+      ...typography.bodySmall,
+
+      color:
+        colors.textSecondary,
+
+      textAlign:
+        'center',
+
+      marginTop:
+        spacing.sm,
+    },
+
+
+    /*
+     * -----------------------------------------------
+     * BOOKING CARD
+     * -----------------------------------------------
+     */
+
+    card: {
+      width:
+        '100%',
+
+      backgroundColor:
+        colors.surface,
+
+      borderWidth:
+        1,
+
+      borderColor:
+        colors.border,
+
+      borderRadius:
+        18,
+
+      padding:
+        spacing.lg,
+
+      marginTop:
+        spacing.xxl,
+    },
+
+    cardLabel: {
+      ...typography.caption,
+
+      color:
+        colors.textMuted,
+    },
+
+    bookingId: {
+      ...typography.bodyMedium,
+
+      color:
+        colors.primary,
+
+      fontWeight:
+        '800',
+
+      marginTop:
+        4,
+    },
+
+    value: {
+      ...typography.bodySmall,
+
+      color:
+        colors.text,
+
+      fontWeight:
+        '600',
+
+      marginTop:
+        4,
+    },
+
+    divider: {
+      height:
+        1,
+
+      backgroundColor:
+        colors.border,
+
+      marginVertical:
+        spacing.md,
+    },
+
+
+    /*
+     * -----------------------------------------------
+     * INFORMATION
+     * -----------------------------------------------
+     */
+
+    info: {
+      ...typography.caption,
+
+      color:
+        colors.textSecondary,
+
+      textAlign:
+        'center',
+
+      lineHeight:
+        19,
+
+      marginTop:
+        spacing.lg,
+    },
+
+
+    /*
+     * -----------------------------------------------
+     * BOTTOM
+     * -----------------------------------------------
+     */
+
+    bottom: {
+      padding:
+        spacing.lg,
+    },
+
+    button: {
+      height:
+        54,
+
+      borderRadius:
+        14,
+
+      backgroundColor:
+        colors.primary,
+
+      alignItems:
+        'center',
+
+      justifyContent:
+        'center',
+    },
+
+    buttonText: {
+      ...typography.button,
+
+      color:
+        colors.white,
+    },
+
+  });
 
 
 export default BookingSuccessScreen;
