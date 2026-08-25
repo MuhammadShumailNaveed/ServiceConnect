@@ -1,6 +1,3 @@
-Here is the **copy-paste-ready README content**:
-
-````markdown
 # ServiceConnect Mobile App
 
 ServiceConnect is a React Native mobile application that connects customers with service providers. Customers can browse services, discover providers, create and manage bookings, submit reviews, manage their profile and addresses, and receive notifications.
@@ -1344,25 +1341,3 @@ ServiceConnect is an actively developed application, so API contracts, screens, 
 
 When implementing or modifying a feature, always verify the current backend contract instead of relying on assumptions.
 
-The most reliable development approach is:
-
-```text
-Understand
-    ↓
-Verify
-    ↓
-Implement
-    ↓
-Test
-    ↓
-Debug
-    ↓
-Review
-    ↓
-Release
-```
-
-The README should also be updated whenever major architecture, API, environment, testing, or development workflow changes are introduced.
-
-```
-```
