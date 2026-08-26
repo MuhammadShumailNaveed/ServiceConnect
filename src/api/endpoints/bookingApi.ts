@@ -81,13 +81,7 @@ interface BookingResponse {
   booking?: CreatedBooking;
 }
 
-/*
- * MAP API BOOKING
- * Converts backend booking response
- * into the structure expected by
- * RecentBooking / BookingCard.
- */
-
+//map to format api response
 const mapBookingToRecentBooking = (
   booking: any,
 ): RecentBooking => {
@@ -189,9 +183,6 @@ export const bookingApi =
             let bookings: CreatedBooking[] =
               [];
 
-            /*
-             * API returns an array
-             */
 
             if (
               Array.isArray(
@@ -202,13 +193,6 @@ export const bookingApi =
                 response;
             }
 
-            /*
-             * API returns:
-             *
-             * {
-             *   bookings: [...]
-             * }
-             */
 
             else if (
               response &&
@@ -221,14 +205,6 @@ export const bookingApi =
                 response.bookings;
             }
 
-            /*
-             * API returns:
-             *
-             * {
-             *   data: [...]
-             * }
-             */
-
             else if (
               response &&
               'data' in response &&
@@ -240,11 +216,7 @@ export const bookingApi =
                 response.data;
             }
 
-            /*
-             * Convert every API booking
-             * into RecentBooking.
-             */
-
+            
             return bookings.map(
               mapBookingToRecentBooking,
             );
@@ -481,12 +453,6 @@ export const bookingApi =
         }),
     }),
   });
-
-/*
- * ======================================================
- * GENERATED HOOKS
- * ======================================================
- */
 
 export const {
   useGetBookingsQuery,

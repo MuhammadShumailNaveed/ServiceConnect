@@ -22,7 +22,7 @@ export type AuthStackParamsList = {
   ForgotPassword: undefined;
 
   ResetPassword: {
-    token?: string;
+    token: string;
   };
 };
 

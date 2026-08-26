@@ -307,12 +307,7 @@ export const graphqlProviderApi = {
 
   },
 
-
-  /*
-   * ----------------------------------------------------
-   * GET AVAILABILITIES
-   * ----------------------------------------------------
-   */
+//check availability of provider
 
   async getAvailabilities():
     Promise<
@@ -334,19 +329,6 @@ export const graphqlProviderApi = {
 
   },
 
-
-  /*
-   * ----------------------------------------------------
-   * GET PROVIDER AVAILABILITIES
-   * ----------------------------------------------------
-   *
-   * The backend returns all availability records.
-   *
-   * We filter them locally by:
-   *
-   * providerProfileId
-   * ----------------------------------------------------
-   */
 
   async getProviderAvailabilities(
     providerId: string,
@@ -370,12 +352,7 @@ export const graphqlProviderApi = {
 
   },
 
-
-  /*
-   * ----------------------------------------------------
-   * GET REVIEWS
-   * ----------------------------------------------------
-   */
+//fetch reviews
 
   async getReviews():
     Promise<
@@ -398,18 +375,6 @@ export const graphqlProviderApi = {
   },
 
 
-  /*
-   * ----------------------------------------------------
-   * GET PROVIDER REVIEWS
-   * ----------------------------------------------------
-   *
-   * The backend returns all reviews.
-   *
-   * We filter them locally by:
-   *
-   * providerId
-   * ----------------------------------------------------
-   */
 
   async getProviderReviews(
     providerId: string,

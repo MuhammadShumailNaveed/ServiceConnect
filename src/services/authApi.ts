@@ -24,7 +24,10 @@ export interface RegisterPayload {
   password: string;
   passwordConfirmation: string;
 }
-
+export interface RegisterResponse {
+  message: string;
+  user: User;
+}
 // ----------------------------------------------------
 // BACKEND USER
 // ----------------------------------------------------
@@ -192,40 +195,31 @@ export const authApi = {
   // REGISTRATION
   // POST /api/v1/auth/register
   // --------------------------------------------------
-
-  async register(
-    payload:
-      RegisterPayload,
-  ): Promise<void> {
-
-    await apiClient.post<
-      BackendRegisterResponse
-    >(
-      '/auth/register',
-      {
-        user: {
-          first_name:
-            payload.firstName,
-
-          last_name:
-            payload.lastName,
-
-          email:
-            payload.email,
-
-          phone_number:
-            payload.phoneNumber,
-
-          password:
-            payload.password,
-
-          password_confirmation:
-            payload.passwordConfirmation,
-        },
+async register(
+  payload: RegisterPayload,
+): Promise<RegisterResponse> {
+  const response = await apiClient.post(
+    '/auth/register',
+    {
+      user: {
+        first_name: payload.firstName,
+        last_name: payload.lastName,
+        email: payload.email,
+        phone_number: payload.phoneNumber,
+        password: payload.password,
+        password_confirmation:
+          payload.passwordConfirmation,
       },
-    );
-  },
+    },
+  );
 
+  const data = response.data;
+
+  return {
+    message: data.message,
+    user: mapBackendUser(data.user),
+  };
+},
   // --------------------------------------------------
   // GET CURRENT USER
   // GET /api/v1/auth/me
