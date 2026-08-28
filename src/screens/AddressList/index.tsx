@@ -76,13 +76,37 @@ const AddressListScreen =
   () => {
     const navigation =
       useNavigation<Navigation>();
-
+    
     const route =
       useRoute<Props['route']>();
 
-    const dispatch =
-      useDispatch();
+    const {
+  data: apiAddresses,
+  isLoading,
+  isError,
+  refetch,
+} =
+  useGetAddressesQuery();
 
+const dispatch =
+  useDispatch();
+  useEffect(() => {
+
+  if (
+    apiAddresses
+  ) {
+
+    dispatch(
+      setAddresses(
+        apiAddresses,
+      ),
+    );
+  }
+
+}, [
+  apiAddresses,
+  dispatch,
+]);
     const {
       addresses,
       selectedAddressId,
