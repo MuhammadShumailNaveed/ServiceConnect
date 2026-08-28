@@ -1,5 +1,14 @@
 import React from 'react';
+import {
+  useEffect,
+} from 'react';
+import {
+  useGetAddressesQuery,
+} from '../../api/endpoints/addressApi';
 
+import {
+  setAddresses,
+} from '../../store/addressSlice';
 import {
   Alert,
   SafeAreaView,

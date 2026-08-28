@@ -245,6 +245,55 @@ setBookingAddress: (
       },
 
 
+      setProblemDescription: (
+        state,
+        action: PayloadAction<string>,
+      ) => {
+
+        state.problemDescription =
+          action.payload;
+      },
+
+
+      setAdditionalInstructions: (
+        state,
+        action: PayloadAction<string>,
+      ) => {
+
+        state.additionalInstructions =
+          action.payload;
+      },
+
+
+      addAttachment: (
+        state,
+        action: PayloadAction<{
+          id: string;
+          uri: string;
+          fileName?: string;
+        }>,
+      ) => {
+
+        state.attachments.push(
+          action.payload,
+        );
+      },
+
+
+      removeAttachment: (
+        state,
+        action: PayloadAction<string>,
+      ) => {
+
+        state.attachments =
+          state.attachments.filter(
+            attachment =>
+              attachment.id !==
+              action.payload,
+          );
+      },
+
+
       setBookingId: (
         state,
         action: PayloadAction<string>,
@@ -327,6 +376,10 @@ export const {
   setLocation,
   setBookingAddress,
   setNotes,
+  setProblemDescription,
+  setAdditionalInstructions,
+  addAttachment,
+  removeAttachment,
   setBookingId,
   setBookingStatus,
   clearBooking,

@@ -143,8 +143,17 @@ const handleReset = async () => {
       error?.response?.data,
     );
 
+    const backendData =
+      error?.response?.data;
+
     const backendMessage =
-      error?.response?.data?.message;
+      backendData?.message ||
+      backendData?.error ||
+      (
+        Array.isArray(backendData?.errors)
+          ? backendData.errors.join(', ')
+          : backendData?.errors
+      );
 
     setError(
       backendMessage ||

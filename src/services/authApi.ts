@@ -2,6 +2,10 @@ import {
   apiClient,
 } from '../api/client';
 
+import {
+  tokenStorage,
+} from './token';
+
 import type {
   AuthResponse,
   User,
@@ -290,8 +294,27 @@ async register(
   async logout():
     Promise<void> {
 
+    // Rails' DELETE /auth/logout looks up the refresh
+    // token to revoke it, so it must be sent in the
+    // request body. Read it before the caller clears
+    // Keychain storage.
+    const tokens =
+      await tokenStorage.getTokens();
+
+    if (!tokens?.refreshToken) {
+      // Nothing to revoke server-side; still succeed
+      // locally so the user can sign out.
+      return;
+    }
+
     await apiClient.delete(
       '/auth/logout',
+      {
+        data: {
+          refresh_token:
+            tokens.refreshToken,
+        },
+      },
     );
   },
 
@@ -345,7 +368,8 @@ async register(
       await apiClient.post(
         '/auth/reset-password',
         {
-          token,
+          reset_token:
+            token,
 
           password,
 

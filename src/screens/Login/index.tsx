@@ -19,6 +19,7 @@ import {styles} from './style';
 import type {AuthStackParamsList} from '../../navigation/AuthNavigator';
 import {useAuth} from '../../store/useAuth';
 import {colors} from '../../themes/colors';
+import {loginSchema} from '../../validation/authSchema';
 
 type NavigationProp =
   NativeStackNavigationProp<AuthStackParamsList>;
@@ -37,13 +38,16 @@ const LoginScreen = () => {
   const handleLogin = async () => {
     setError('');
 
-    if (!email.trim()) {
-      setError('Email is required.');
-      return;
-    }
+    const result = loginSchema.safeParse({
+      email,
+      password,
+    });
 
-    if (!password) {
-      setError('Password is required.');
+    if (!result.success) {
+      setError(
+        result.error.issues[0]?.message ??
+          'Please check your details.',
+      );
       return;
     }
 
@@ -51,8 +55,8 @@ const LoginScreen = () => {
       setLoading(true);
 
       await login(
-        email.trim(),
-        password,
+        result.data.email,
+        result.data.password,
       );
     } catch {
       setError(

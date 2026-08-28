@@ -59,7 +59,9 @@ import {
 import {
   typography,
 } from '../../themes/typography';
-
+import {
+  useCreateAddressMutation,
+} from '../../api/endpoints/addressApi';
 type Props =
   NativeStackScreenProps<
     RootStackParamList,
@@ -76,7 +78,15 @@ const AddAddressScreen =
 
     const dispatch =
       useDispatch();
-
+    
+    
+    const [
+  createAddress,
+  {
+    isLoading: creatingAddress,
+  },
+] =
+  useCreateAddressMutation();
     const {
       addresses,
     } =
@@ -253,144 +263,179 @@ const AddAddressScreen =
      * SAVE
      * ==================================================
      */
-    const handleSave =
-      async () => {
-        const validationError =
-          validate();
+const handleSave =
+  async () => {
 
-        if (
-          validationError
-        ) {
-          setError(
-            validationError,
-          );
+    const validationError =
+      validate();
 
-          return;
-        }
+    if (
+      validationError
+    ) {
+      setError(
+        validationError,
+      );
 
-        setError('');
-        setSubmitting(true);
+      return;
+    }
 
-        try {
-          /**
-           * ==================================================
-           * IMPORTANT ADDRESS ID LOGIC
-           * ==================================================
-           *
-           * If editing an existing address, preserve its
-           * existing ID.
-           *
-           * If the existing address has a Rails ID stored
-           * separately as railsId / railsAddressId /
-           * addressId, preserve that as well.
-           *
-           * For a NEW local address, we create a local ID.
-           *
-           * NOTE:
-           * This local ID is NOT a Rails ID.
-           *
-           * A new address must be POSTed to Rails and the
-           * returned Rails ID must then be stored before
-           * this address can be used for a booking.
-           */
-          const existingAny =
-            existingAddress as any;
+    setError('');
+    setSubmitting(true);
 
-          const railsId =
-            existingAny
-              ?.railsId ??
-            existingAny
-              ?.railsAddressId ??
-            existingAny
-              ?.addressId ??
-            (
-              typeof existingAny?.id ===
-              'number'
-                ? existingAny.id
-                : undefined
-            );
+    try {
 
-          const localId =
-            existingAddress
-              ?.id ??
-            `address_${Date.now()}`;
+      // ==================================================
+      // EDIT EXISTING ADDRESS
+      // ==================================================
 
-          const payload: any = {
-            id:
-              localId,
+      if (
+        isEditing &&
+        existingAddress
+      ) {
 
-            type,
+        const updatedAddress = {
+          ...existingAddress,
+
+          type,
+
+          label,
+
+          addressLine:
+            addressLine.trim(),
+
+          city:
+            city.trim(),
+
+          postalCode:
+            postalCode.trim(),
+
+          isDefault,
+        };
+
+        dispatch(
+          updateAddress(
+            updatedAddress,
+          ),
+        );
+
+        navigation.goBack();
+
+        return;
+      }
+
+      // ==================================================
+      // CREATE NEW ADDRESS IN RAILS
+      // ==================================================
+
+      const response =
+        await createAddress({
+
+          address: {
 
             label,
 
-            addressLine:
+            street:
               addressLine.trim(),
 
             city:
               city.trim(),
 
-            postalCode:
-              postalCode.trim() ||
-              undefined,
+            postal_code:
+              postalCode.trim(),
 
-            latitude:
-              existingAddress
-                ?.latitude,
+            is_default:
+              isDefault,
+          },
 
-            longitude:
-              existingAddress
-                ?.longitude,
+        }).unwrap();
 
-            isDefault,
+      // ==================================================
+      // REAL RAILS ADDRESS
+      // ==================================================
 
-            /**
-             * Preserve Rails ID if one exists.
-             */
-            ...(railsId !==
-            undefined
-              ? {
-                  railsId:
-                    Number(
-                      railsId,
-                    ),
-                }
-              : {}),
-          };
+      const newRailsAddress =
+        response.address;
 
-          /**
-           * Debug the saved address.
-           */
-          console.log(
-            '[ADDRESS] Saving address:',
-            JSON.stringify(
-              payload,
-              null,
-              2,
-            ),
-          );
+      console.log(
+        '[ADDRESS] Created Rails address:',
+        JSON.stringify(
+          newRailsAddress,
+          null,
+          2,
+        ),
+      );
 
-          if (
-            isEditing
-          ) {
-            dispatch(
-              updateAddress(
-                payload,
-              ),
-            );
-          } else {
-            dispatch(
-              addAddress(
-                payload,
-              ),
-            );
-          }
+      console.log(
+        '[ADDRESS] REAL Rails ID:',
+        newRailsAddress.id,
+      );
 
-          navigation.goBack();
-        } finally {
-          setSubmitting(false);
-        }
+      // ==================================================
+      // MAP INTO MOBILE ADDRESS MODEL
+      // ==================================================
+
+      const newAddress = {
+        id:
+          String(
+            newRailsAddress.id,
+          ),
+
+        railsId:
+          newRailsAddress.id,
+
+        type,
+
+        label:
+          newRailsAddress.label,
+
+        addressLine:
+          newRailsAddress.street,
+
+        city:
+          newRailsAddress.city,
+
+        postalCode:
+          newRailsAddress.postal_code,
+
+        isDefault:
+          newRailsAddress.is_default,
       };
 
+      // ==================================================
+      // SAVE REAL ADDRESS IN REDUX
+      // ==================================================
+
+      dispatch(
+        addAddress(
+          newAddress,
+        ),
+      );
+
+      navigation.goBack();
+
+    } catch (
+      error: any
+    ) {
+
+      console.error(
+        '[ADDRESS] Create address failed:',
+        error,
+      );
+
+      const message =
+        error?.data?.message ??
+        error?.message ??
+        'Unable to save address. Please try again.';
+
+      setError(
+        message,
+      );
+
+    } finally {
+
+      setSubmitting(false);
+    }
+  };
     return (
       <SafeAreaView
         style={

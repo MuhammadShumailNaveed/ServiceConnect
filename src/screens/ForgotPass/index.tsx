@@ -114,7 +114,7 @@ const ForgotPasswordScreen = ({
         navigation.navigate(
           'ResetPassword',
           {
-            resetToken:
+            token:
               response.reset_token,
           },
         );

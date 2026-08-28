@@ -1,10 +1,9 @@
-import { baseApi } from '../baseApi';
+import {baseApi} from '../baseApi';
 
 import type {
   Address,
 } from '../../types/address';
 
-//RailsAddress
 export interface RailsAddress {
   id: number;
   user_id: number;
@@ -12,30 +11,36 @@ export interface RailsAddress {
   street: string;
   city: string;
   postal_code: string;
+  latitude?: number | null;
+  longitude?: number | null;
   is_default: boolean;
 }
-
-
-/*
- * RESPONSE TYPES
- */
 
 interface AddressesResponse {
   addresses?: RailsAddress[];
   data?: RailsAddress[];
 }
 
+interface CreateAddressResponse {
+  message: string;
+  address: RailsAddress;
+}
 
-/*
- * ADDRESS MAPPER
- 
-
- */
+export interface CreateAddressRequest {
+  address: {
+    label: string;
+    street: string;
+    city: string;
+    postal_code: string;
+    latitude?: number;
+    longitude?: number;
+    is_default: boolean;
+  };
+}
 
 const mapRailsAddress = (
   address: RailsAddress,
 ): Address => {
-
   const label =
     address.label?.trim() ||
     'Other';
@@ -58,11 +63,8 @@ const mapRailsAddress = (
   }
 
   return {
-    
     id:
-      String(
-        address.id,
-      ),
+      String(address.id),
 
     railsId:
       address.id,
@@ -87,92 +89,103 @@ const mapRailsAddress = (
   };
 };
 
-
-//AddressAPi
 export const addressApi =
   baseApi.injectEndpoints({
+    endpoints: builder => ({
 
-    endpoints:
-      builder => ({
+      // -----------------------------------------------
+      // GET CUSTOMER ADDRESSES
+      // GET /api/v1/addresses
+      // -----------------------------------------------
 
+      getAddresses:
+        builder.query<
+          Address[],
+          void
+        >({
 
-        getAddresses:
-          builder.query<
-            Address[],
-            void
-          >({
+          query: () => ({
+            url:
+              '/addresses',
 
-            query:
-              () => ({
-                url:
-                  '/addresses',
-
-                method:
-                  'GET',
-              }),
-
-            transformResponse:
-              (
-                response:
-                  | RailsAddress[]
-                  | AddressesResponse,
-              ): Address[] => {
-
-                let addresses:
-                  RailsAddress[] = [];
-
-
-                if (
-                  Array.isArray(
-                    response,
-                  )
-                ) {
-
-                  addresses =
-                    response;
-
-                }
-
-
-                else if (
-                  response?.addresses &&
-                  Array.isArray(
-                    response.addresses,
-                  )
-                ) {
-
-                  addresses =
-                    response.addresses;
-
-                }
-
-
-                else if (
-                  response?.data &&
-                  Array.isArray(
-                    response.data,
-                  )
-                ) {
-
-                  addresses =
-                    response.data;
-                }
-
-                return addresses.map(
-                  mapRailsAddress,
-                );
-              },
-
-            providesTags:
-              [
-                'User',
-              ],
+            method:
+              'GET',
           }),
-      }),
+
+          transformResponse: (
+            response:
+              | RailsAddress[]
+              | AddressesResponse,
+          ): Address[] => {
+
+            let addresses:
+              RailsAddress[] = [];
+
+            if (
+              Array.isArray(
+                response,
+              )
+            ) {
+              addresses =
+                response;
+            } else if (
+              response?.addresses &&
+              Array.isArray(
+                response.addresses,
+              )
+            ) {
+              addresses =
+                response.addresses;
+            } else if (
+              response?.data &&
+              Array.isArray(
+                response.data,
+              )
+            ) {
+              addresses =
+                response.data;
+            }
+
+            return addresses.map(
+              mapRailsAddress,
+            );
+          },
+
+          providesTags: [
+            'User',
+          ],
+        }),
+
+      // -----------------------------------------------
+      // CREATE ADDRESS
+      // POST /api/v1/addresses
+      // -----------------------------------------------
+
+      createAddress:
+        builder.mutation<
+          CreateAddressResponse,
+          CreateAddressRequest
+        >({
+
+          query: body => ({
+            url:
+              '/addresses',
+
+            method:
+              'POST',
+
+            body,
+          }),
+
+          invalidatesTags: [
+            'User',
+          ],
+        }),
+    }),
   });
-
-
 
 export const {
   useGetAddressesQuery,
-} = addressApi;
+  useCreateAddressMutation,
+} =
+  addressApi;
